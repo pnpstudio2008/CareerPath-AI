@@ -1254,6 +1254,7 @@
                     <div class="filter-col">
                         <label class="form-label"><i class="fa-solid fa-book"></i> Select Subject / Category</label>
                         <select id="quiz-subject-select" class="form-select">
+                            <option value="" selected disabled>-- Select Subject --</option>
                             <option value="all">All Subjects (Comprehensive Mock)</option>
                             <option value="DSA">Data Structures & Algorithms (DSA)</option>
                             <option value="Python">Python Programming</option>
@@ -1268,6 +1269,7 @@
                     <div class="filter-col">
                         <label class="form-label"><i class="fa-solid fa-building"></i> Company Focus</label>
                         <select id="quiz-company-select" class="form-select">
+                            <option value="" selected disabled>-- Select Company --</option>
                             <option value="all">All Companies</option>
                             <option value="Amazon">Amazon</option>
                             <option value="Google">Google</option>
@@ -1282,7 +1284,8 @@
                     <div class="filter-col">
                         <label class="form-label"><i class="fa-solid fa-gauge-high"></i> Difficulty Level</label>
                         <select id="quiz-difficulty-select" class="form-select">
-                            <option value="all" selected>All Levels (Mixed)</option>
+                            <option value="" selected disabled>-- Select Difficulty --</option>
+                            <option value="all">All Levels (Mixed)</option>
                             <option value="Easy">Foundation (Easy)</option>
                             <option value="Medium">Interview Standard (Medium)</option>
                             <option value="Hard">Advanced / High Bar (Hard)</option>
@@ -1292,8 +1295,9 @@
                     <div class="filter-col">
                         <label class="form-label"><i class="fa-solid fa-list-ol"></i> Question Count</label>
                         <select id="quiz-count-select" class="form-select">
+                            <option value="" selected disabled>-- Select Count --</option>
                             <option value="5">5 Questions (Quick Warmup)</option>
-                            <option value="10" selected>10 Questions (Standard Practice)</option>
+                            <option value="10">10 Questions (Standard Practice)</option>
                             <option value="15">15 Questions (Extended Test)</option>
                             <option value="20">20 Questions (Full Marathon)</option>
                         </select>

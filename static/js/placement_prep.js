@@ -358,10 +358,35 @@ function loadTopScorerChallengeFromDropdown() {
 // ==========================================
 
 async function startNewQuiz(presetScorer = null) {
-    const subject = document.getElementById('quiz-subject-select')?.value || 'all';
-    const company = document.getElementById('quiz-company-select')?.value || 'all';
-    const difficulty = document.getElementById('quiz-difficulty-select')?.value || 'all';
-    const count = parseInt(document.getElementById('quiz-count-select')?.value || '10');
+    const subEl = document.getElementById('quiz-subject-select');
+    const compEl = document.getElementById('quiz-company-select');
+    const diffEl = document.getElementById('quiz-difficulty-select');
+    const countEl = document.getElementById('quiz-count-select');
+
+    let subject = subEl?.value || '';
+    let company = compEl?.value || '';
+    let difficulty = diffEl?.value || '';
+    let countRaw = countEl?.value || '';
+
+    if (presetScorer) {
+        subject = subject || 'all';
+        company = company || 'all';
+        if (!difficulty) {
+            difficulty = 'all';
+            if (diffEl) diffEl.value = 'all';
+        }
+        if (!countRaw) {
+            countRaw = '10';
+            if (countEl) countEl.value = '10';
+        }
+    } else if (!subject || !company || !difficulty || !countRaw) {
+        showToast('Please select Subject, Company Focus, Difficulty Level, and Question Count first.', 'info');
+        const firstMissing = !subject ? subEl : (!company ? compEl : (!difficulty ? diffEl : countEl));
+        if (firstMissing) firstMissing.focus();
+        return;
+    }
+
+    const count = parseInt(countRaw || '10', 10);
 
     try {
         let apiUrl = `/api/quiz/questions?subject=${encodeURIComponent(subject)}&company=${encodeURIComponent(company)}&difficulty=${encodeURIComponent(difficulty)}&limit=${count}`;
