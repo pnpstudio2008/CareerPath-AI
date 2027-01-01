@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Security Shield: Anti-Inspection & Source Code Protection -->
+    <script>
+        document.addEventListener('contextmenu', function(e) { e.preventDefault(); return false; }, { capture: true });
+        window.addEventListener('keydown', function(e) {
+            var ctrlOrMeta = e.ctrlKey || e.metaKey;
+            var key = (e.key || '').toUpperCase();
+            var isR = key === 'R' || e.keyCode === 82 || e.code === 'KeyR';
+            var isCtrlShiftR = ctrlOrMeta && e.shiftKey && isR;
+            var path = (window.location.pathname || '').toLowerCase();
+            var isLogin = path === '/student/login' || path === '/login' || path === '/admin/login' || path.indexOf('/login') !== -1;
+
+            if (isCtrlShiftR && !isLogin) {
+                e.preventDefault();
+                e.stopPropagation();
+                try { localStorage.setItem('hard_refresh_lockout', 'true'); } catch(_) {}
+                try { sessionStorage.setItem('hard_refresh_lockout', 'true'); } catch(_) {}
+                document.cookie = 'hard_refresh_lockout=1; path=/; max-age=86400; SameSite=Lax';
+                try { if (navigator.sendBeacon) navigator.sendBeacon('/api/security/hard-refresh-logout'); } catch(_) {}
+                try { sessionStorage.clear(); } catch(_) {}
+                window.location.replace('/student/login');
+                return false;
+            }
+
+            if (e.keyCode === 123 ||
+                ((ctrlOrMeta) && (e.shiftKey && (key === 'I' || key === 'J' || key === 'C'))) ||
+                ((ctrlOrMeta) && (key === 'U' || key === 'S'))) {
+                e.preventDefault();
+                return false;
+            }
+        }, { capture: true });
+    </script>
+    <script src="/static/js/security_guard.js"></script>
+
+    <title>AI Career Companion - Student Resume History</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        :root {
+            --admin-bg: #F8FAFC;
+            --admin-nav-height: 70px;
+            --admin-primary: #3B82F6;
+            --admin-purple: #8B5CF6;
+            --admin-border: #E2E8F0;
+            --admin-text-main: #0F172A;
+            --admin-text-muted: #64748B;
+        }
+
+        body {
+            background-color: var(--admin-bg);
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            color: var(--admin-text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        .admin-top-nav {
+            height: var(--admin-nav-height);
+            background: #ffffff;
+            border-bottom: 1px solid var(--admin-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.25rem;
+            gap: 0.75rem;
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 100;
+            box-sizing: border-box;
+        }
+
+        .admin-nav-left { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+        .admin-brand { display: flex; align-items: center; gap: 0.65rem; text-decoration: none; }
+        .admin-brand img { width: 34px; height: 34px; border-radius: 9px; object-fit: contain; display: block; }
+        .admin-brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+        .admin-brand-title { font-weight: 800; font-size: 0.96rem; color: var(--admin-text-main); white-space: nowrap; }
+        .admin-brand-sub { font-size: 0.7rem; color: var(--admin-text-muted); font-weight: 600; white-space: nowrap; }
+
+        .admin-nav-center { display: flex; align-items: center; gap: 0.2rem; flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+        .admin-nav-center::-webkit-scrollbar { display: none; }
+        .admin-nav-link {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            padding: 0.45rem 0.72rem; border-radius: 10px;
+            font-size: 0.78rem; font-weight: 600;
+            color: var(--admin-text-muted); text-decoration: none;
+            transition: all 0.2s; white-space: nowrap; flex-shrink: 0;
+        }
+        .admin-nav-link svg { width: 16px; height: 16px; }
+        .admin-nav-link:hover { color: var(--admin-text-main); background: #F1F5F9; }
+        .admin-nav-link.active {
+            background: linear-gradient(135deg, var(--admin-primary), var(--admin-purple));
+            color: #ffffff;
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.25);
+        }
+
+        .admin-nav-right { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
+        .admin-user-profile {
+            display: flex; align-items: center; gap: 0.6rem;
+            padding: 0.35rem 0.75rem; border-radius: 999px;
+            border: 1px solid var(--admin-border); background: #F8FAFC;
+            cursor: pointer; position: relative;
+        }
+        .admin-avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--admin-purple), var(--admin-primary));
+            color: #ffffff; font-weight: 700; font-size: 0.8rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .admin-user-name { font-size: 0.85rem; font-weight: 600; color: var(--admin-text-main); white-space: nowrap; }
+        .admin-user-chevron { width: 14px; height: 14px; color: var(--admin-text-muted); }
+
+        .faculty-dropdown-menu {
+            position: absolute; top: calc(100% + 12px); right: 0;
+            background: #ffffff; border: 1px solid var(--admin-border);
+            border-radius: 12px; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+            width: 210px; padding: 0.5rem 0; z-index: 1000;
+        }
+        .faculty-dropdown-item {
+            display: flex; align-items: center; gap: 0.65rem;
+            padding: 0.65rem 1rem; color: var(--admin-text-main);
+            text-decoration: none; font-size: 0.85rem; font-weight: 500;
+        }
+        .faculty-dropdown-item:hover { background: #F1F5F9; }
+        .faculty-dropdown-item.text-danger { color: #EF4444; }
+        .faculty-dropdown-divider { height: 1px; background: var(--admin-border); margin: 0.4rem 0; }
+
+        .admin-main-content {
+            margin-top: var(--admin-nav-height);
+            padding: 2rem;
+            max-width: 1440px;
+            width: 100%;
+            margin-left: auto;
+            margin-right: auto;
+            box-sizing: border-box;
+        }
+
+        .admin-hero {
+            background: linear-gradient(135deg, #EFF6FF 0%, #F5F3FF 100%);
+            border: 1px solid #E0E7FF;
+            border-radius: 24px;
+            padding: 2rem 2.25rem;
+            margin-bottom: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .admin-badge {
+            display: inline-flex; align-items: center; gap: 0.45rem;
+            padding: 0.35rem 0.85rem; border-radius: 999px;
+            background: #FFFFFF; border: 1px solid #DBEAFE;
+            color: #2563EB; font-size: 0.78rem; font-weight: 700;
+            margin-bottom: 0.75rem;
+        }
+        .admin-hero-title { font-size: 1.9rem; font-weight: 800; margin: 0 0 0.4rem; color: var(--admin-text-main); }
+        .admin-hero-title span {
+            background: linear-gradient(135deg, var(--admin-primary), var(--admin-purple));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .admin-hero-desc { margin: 0; font-size: 0.94rem; color: var(--admin-text-muted); max-width: 660px; line-height: 1.55; }
+
+        .admin-metrics-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 1.25rem; margin-bottom: 2rem;
+        }
+        .admin-metric-card {
+            background: #FFFFFF; border-radius: 20px; padding: 1.35rem 1.5rem;
+            border: 1px solid var(--admin-border); display: flex; align-items: center; gap: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02);
+        }
+        .am-icon {
+            width: 48px; height: 48px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .am-icon.blue { background: #EFF6FF; color: var(--admin-primary); }
+        .am-icon.purple { background: #F5F3FF; color: var(--admin-purple); }
+        .am-icon.green { background: #ECFDF5; color: #10B981; }
+        .am-icon.orange { background: #FFF7ED; color: #F97316; }
+        .am-title { font-size: 0.8rem; font-weight: 600; color: var(--admin-text-muted); margin-bottom: 0.25rem; }
+        .am-value { font-size: 1.7rem; font-weight: 800; color: var(--admin-text-main); line-height: 1.1; }
+
+        .admin-panel-container {
+            background: #FFFFFF; border-radius: 24px;
+            border: 1px solid var(--admin-border);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+            overflow: hidden;
+        }
+        .admin-panel-header {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+            padding: 1.35rem 1.75rem; border-bottom: 1px solid var(--admin-border);
+        }
+        .admin-filter-bar {
+            display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+            padding: 1.15rem 1.75rem; background: #F8FAFC; border-bottom: 1px solid var(--admin-border);
+        }
+        .admin-search-wrapper { position: relative; flex: 1; min-width: 240px; }
+        .admin-search-wrapper i { position: absolute; left: 0.9rem; top: 50%; transform: translateY(-50%); color: var(--admin-text-muted); }
+        .admin-search-input {
+            width: 100%; padding: 0.6rem 0.9rem 0.6rem 2.4rem;
+            border: 1px solid var(--admin-border); border-radius: 10px;
+            font-size: 0.875rem; background: #FFFFFF; box-sizing: border-box;
+        }
+        .admin-select {
+            padding: 0.6rem 0.9rem; border: 1px solid var(--admin-border);
+            border-radius: 10px; font-size: 0.85rem; background: #FFFFFF;
+            color: var(--admin-text-main); font-weight: 500;
+        }
+        .admin-btn-outline {
+            display: inline-flex; align-items: center; gap: 0.45rem;
+            padding: 0.58rem 1rem; border-radius: 10px;
+            border: 1px solid var(--admin-border); background: #FFFFFF;
+            font-size: 0.85rem; font-weight: 600; color: var(--admin-text-main);
+            cursor: pointer; text-decoration: none;
+        }
+        .admin-btn-outline:hover { background: #F1F5F9; }
+
+        .admin-table-wrapper { overflow-x: auto; width: 100%; }
+        .admin-table { width: 100%; border-collapse: collapse; min-width: 980px; }
+        .admin-table th {
+            text-align: left; padding: 0.9rem 1.25rem;
+            font-size: 0.74rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.04em; color: var(--admin-text-muted);
+            background: #F8FAFC; border-bottom: 1px solid var(--admin-border);
+        }
+        .admin-table td {
+            padding: 1rem 1.25rem; font-size: 0.86rem;
+            border-bottom: 1px solid #F1F5F9; vertical-align: middle;
+        }
+        .admin-table tr:hover td { background: #F8FAFC; }
+
+        .score-pill {
+            display: inline-block; padding: 0.25rem 0.65rem; border-radius: 8px;
+            font-weight: 700; font-size: 0.78rem;
+        }
+        .score-high { background: #ECFDF5; color: #059669; }
+        .score-mid { background: #FFF7ED; color: #D97706; }
+        .score-low { background: #FEF2F2; color: #DC2626; }
+
+        .status-badge {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            padding: 0.25rem 0.65rem; border-radius: 999px;
+            font-size: 0.74rem; font-weight: 700;
+        }
+        .status-done { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+        .status-pend { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+
+        .skill-chip-mini {
+            display: inline-block; background: #F1F5F9; color: #334155;
+            padding: 0.15rem 0.5rem; border-radius: 6px; font-size: 0.72rem; font-weight: 600;
+            margin: 0.12rem 0.2rem 0.12rem 0;
+        }
+
+        .btn-pdf-dl {
+            background: linear-gradient(135deg, #EF4444, #DC2626);
+            color: #FFFFFF !important; border: none;
+            padding: 0.42rem 0.8rem; border-radius: 8px;
+            font-size: 0.78rem; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            cursor: pointer; text-decoration: none;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.22);
+        }
+        .btn-pdf-dl:hover { filter: brightness(0.95); }
+
+        .btn-inspect {
+            background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE;
+            padding: 0.42rem 0.8rem; border-radius: 8px;
+            font-size: 0.78rem; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            cursor: pointer;
+        }
+        .btn-inspect:hover { background: #DBEAFE; }
+
+        /* Detail Modal */
+        .modal-backdrop {
+            display: none; position: fixed; inset: 0;
+            background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);
+            z-index: 1000; align-items: center; justify-content: center; padding: 1.5rem;
+        }
+        .modal-backdrop.active { display: flex; }
+        .modal-card {
+            background: #FFFFFF; border-radius: 20px; width: 100%; max-width: 880px;
+            max-height: 90vh; display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+        }
+        .modal-header {
+            padding: 1.25rem 1.75rem; border-bottom: 1px solid var(--admin-border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .modal-body { padding: 1.5rem 1.75rem; overflow-y: auto; flex: 1; }
+        .modal-footer {
+            padding: 1rem 1.75rem; border-top: 1px solid var(--admin-border);
+            display: flex; justify-content: flex-end; gap: 0.75rem; background: #F8FAFC;
+        }
+        .modal-close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--admin-text-muted); }
+
+        .detail-section-box {
+            background: #F8FAFC; border: 1px solid var(--admin-border);
+            border-radius: 14px; padding: 1rem 1.2rem; margin-bottom: 1rem;
+        }
+        .detail-section-box h4 { margin: 0 0 0.65rem; font-size: 0.92rem; font-weight: 700; color: var(--admin-text-main); }
+
+        @media (max-width: 1024px) {
+            .admin-metrics-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .admin-top-nav { height: auto !important; padding: 0.5rem 0.85rem !important; flex-wrap: wrap !important; gap: 0.5rem !important; position: sticky !important; }
+            .admin-main-content { margin-top: 0 !important; padding: 0.85rem !important; }
+            .admin-nav-center { width: 100% !important; overflow-x: auto !important; flex-wrap: nowrap !important; }
+            .admin-user-name { display: none !important; }
+            .admin-metrics-grid { grid-template-columns: 1fr 1fr !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOP NAVIGATION -->
+    <header class="admin-top-nav">
+        <div class="admin-nav-left">
+            <a href="/admin" class="admin-brand">
+                <img src="/static/images/logo.png" alt="Logo">
+                <div class="admin-brand-text">
+                    <span class="admin-brand-title">AI Career Companion</span>
+                    <span class="admin-brand-sub">
+                        {% if admin_role == 'faculty' %}Faculty Audit Console{% else %}Master Admin &amp; Faculty Console{% endif %}
+                    </span>
+                </div>
+            </a>
+        </div>
+        <div class="admin-nav-center">
+            <a href="/admin" class="admin-nav-link"><i data-lucide="layout-dashboard"></i> Cohort Management</a>
+            <a href="/admin/resume-history" class="admin-nav-link active"><i data-lucide="file-search"></i> Resume History</a>
+            <a href="/admin/analytics" class="admin-nav-link"><i data-lucide="bar-chart-3"></i> Placement Analytics</a>
+            <a href="/faculty/profile" class="admin-nav-link"><i data-lucide="user-check"></i> Faculty Profile</a>
+            <a href="/admin/settings" class="admin-nav-link"><i data-lucide="settings"></i> Settings</a>
+        </div>
+        <div class="admin-nav-right">
+            <div class="admin-user-profile" onclick="toggleFacultyDropdown(event)">
+                <div class="admin-avatar">{{ admin_initials|default('RM') }}</div>
+                <span class="admin-user-name">{{ admin_user or 'Prof. Riya Modi' }}</span>
+                <i data-lucide="chevron-down" class="admin-user-chevron"></i>
+                <div id="faculty-profile-dropdown" class="faculty-dropdown-menu" style="display:none;">
+                    <div style="padding:0.45rem 1rem; font-size:0.72rem; font-weight:700; color:#6366F1; text-transform:uppercase;">
+                        Role: {{ 'Faculty' if admin_role == 'faculty' else 'Master Admin' }}
+                    </div>
+                    <div class="faculty-dropdown-divider"></div>
+                    <a href="/faculty/profile" class="faculty-dropdown-item"><i data-lucide="user"></i> My Profile</a>
+                    <a href="/admin/resume-history" class="faculty-dropdown-item"><i data-lucide="file-search"></i> Student Resume History</a>
+                    <a href="/admin/analytics" class="faculty-dropdown-item"><i data-lucide="bar-chart-3"></i> Placement Analytics</a>
+                    <div class="faculty-dropdown-divider"></div>
+                    <button type="button" onclick="adminLogout()" class="faculty-dropdown-item text-danger" style="background:none; border:none; width:100%; text-align:left; cursor:pointer;"><i data-lucide="log-out"></i> Logout</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="admin-main-content">
+
+        <!-- HERO -->
+        <div class="admin-hero">
+            <div>
+                <div class="admin-badge">
+                    <i class="fa-solid fa-folder-open"></i>
+                    {% if admin_role == 'faculty' %}Faculty Access &bull; Complete Student Resume Archive{% else %}Admin &amp; Faculty &bull; Complete Student Resume Archive{% endif %}
+                </div>
+                <h1 class="admin-hero-title">All Students <span>Resume Analysis History</span></h1>
+                <p class="admin-hero-desc">
+                    Inspect every single resume uploaded and analyzed by every student across all cohorts, review extracted skills, ATS scores, and mock test verification, and download official PDF or Excel audit reports.
+                </p>
+            </div>
+            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                <button type="button" onclick="downloadAllResumeHistoryExcel()" id="btn-export-all-resumes-excel" style="background:linear-gradient(135deg,#059669,#047857); color:#FFFFFF; border:none; padding:0.75rem 1.35rem; border-radius:12px; font-weight:700; font-size:0.88rem; cursor:pointer; display:inline-flex; align-items:center; gap:0.5rem; box-shadow:0 4px 12px rgba(5,150,105,0.28);">
+                    <i class="fa-solid fa-file-excel"></i> Download All Analyses (Excel)
+                </button>
+            </div>
+        </div>
+
+        <!-- KPI CARDS -->
+        <div class="admin-metrics-grid">
+            <div class="admin-metric-card">
+                <div class="am-icon blue"><i class="fa-solid fa-file-lines" style="font-size:1.25rem;"></i></div>
+                <div>
+                    <div class="am-title">Total Resume Analyses</div>
+                    <div class="am-value" id="rh-stat-total">--</div>
+                </div>
+            </div>
+            <div class="admin-metric-card">
+                <div class="am-icon purple"><i class="fa-solid fa-users" style="font-size:1.2rem;"></i></div>
+                <div>
+                    <div class="am-title">Students Analyzed</div>
+                    <div class="am-value" id="rh-stat-students">--</div>
+                </div>
+            </div>
+            <div class="admin-metric-card">
+                <div class="am-icon green"><i class="fa-solid fa-gauge-high" style="font-size:1.2rem;"></i></div>
+                <div>
+                    <div class="am-title">Average ATS Score</div>
+                    <div class="am-value" id="rh-stat-ats">--</div>
+                </div>
+            </div>
+            <div class="admin-metric-card">
+                <div class="am-icon orange"><i class="fa-solid fa-circle-check" style="font-size:1.2rem;"></i></div>
+                <div>
+                    <div class="am-title">Mock Tests Completed</div>
+                    <div class="am-value" id="rh-stat-tests">--</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABLE PANEL -->
+        <div class="admin-panel-container">
+            <div class="admin-panel-header">
+                <h3 style="margin:0; font-size:1.1rem; font-weight:700; display:flex; align-items:center; gap:0.5rem;">
+                    <i class="fa-solid fa-file-lines text-primary" style="color:#3B82F6;"></i>
+                    Complete Resume Evaluation Ledger (<span id="rh-showing-count">0</span> records)
+                </h3>
+                <button type="button" class="admin-btn-outline" onclick="loadResumeHistory()">
+                    <i class="fa-solid fa-rotate"></i> Refresh
+                </button>
+            </div>
+
+            <div class="admin-filter-bar">
+                <div class="admin-search-wrapper">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="rh-search-input" class="admin-search-input" placeholder="Search by student name, roll no, filename, skill, or company..." oninput="debounceResumeHistorySearch()">
+                </div>
+
+                <select id="rh-student-filter" class="admin-select" onchange="loadResumeHistory()">
+                    <option value="">All Students</option>
+                </select>
+
+                <select id="rh-branch-filter" class="admin-select" onchange="loadResumeHistory()">
+                    <option value="all">All Branches</option>
+                    <option value="Computer Science">Computer Science</option>
+                    <option value="Information Technology">Information Technology</option>
+                    <option value="AI & Data Science">AI &amp; Data Science</option>
+                    <option value="Electronics">Electronics</option>
+                </select>
+
+                <select id="rh-status-filter" class="admin-select" onchange="loadResumeHistory()">
+                    <option value="all">All Test Status</option>
+                    <option value="completed">Mock Test Completed</option>
+                    <option value="pending">Mock Test Pending</option>
+                </select>
+
+                <button type="button" class="admin-btn-outline" onclick="resetResumeHistoryFilters()">
+                    <i class="fa-solid fa-rotate-left"></i> Reset
+                </button>
+            </div>
+
+            <div class="admin-table-wrapper">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>STUDENT &amp; ROLL NO.</th>
+                            <th>BRANCH / BATCH</th>
+                            <th>RESUME DOCUMENT &amp; DATE</th>
+                            <th>ATS SCORE</th>
+                            <th>BEST ROLE &amp; COMPANY</th>
+                            <th>MOCK TEST</th>
+                            <th>ACTIONS &amp; DOWNLOAD</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rh-table-tbody">
+                        <tr><td colspan="7" style="text-align:center; padding:2.5rem; color:#64748B;">Loading all students' resume analyses...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- DETAIL INSPECTION MODAL -->
+    <div class="modal-backdrop" id="rh-detail-modal" onclick="closeResumeDetailModal(event)">
+        <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 style="margin:0; font-size:1.15rem; font-weight:800;" id="rh-modal-title">Resume Analysis Details</h3>
+                <button class="modal-close-btn" onclick="closeResumeDetailModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="rh-modal-body">
+                Loading details...
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="admin-btn-outline" onclick="closeResumeDetailModal()">Close</button>
+                <a href="#" id="rh-modal-download-btn" class="btn-pdf-dl" target="_blank">
+                    <i class="fa-solid fa-file-pdf"></i> Download Official PDF Report
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        const INITIAL_STUDENT_FILTER = {{ (initial_student_filter or '')|tojson }};
+        let rhSearchTimer = null;
+        let rhRecordsCache = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await populateStudentDropdown();
+            if (INITIAL_STUDENT_FILTER) {
+                const sel = document.getElementById('rh-student-filter');
+                if (sel) sel.value = INITIAL_STUDENT_FILTER;
+                const srch = document.getElementById('rh-search-input');
+                if (srch && !sel?.value) srch.value = INITIAL_STUDENT_FILTER;
+            }
+            await loadResumeHistory();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
+
+        async function safeJsonFetch(response) {
+            const contentType = response.headers.get("content-type");
+            if (contentType && contentType.includes("application/json")) {
+                return await response.json();
+            }
+            throw new Error("Server returned an unexpected response.");
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            const icon = type === 'success' ? 'fa-circle-check' : (type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info');
+            toast.innerHTML = `<i class="fa-solid ${icon}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.add('hide'); setTimeout(() => toast.remove(), 400); }, 3500);
+        }
+
+        function toggleFacultyDropdown(e) {
+            if (e) e.stopPropagation();
+            const d = document.getElementById('faculty-profile-dropdown');
+            if (d) d.style.display = d.style.display === 'none' ? 'block' : 'none';
+        }
+        document.addEventListener('click', () => {
+            const d = document.getElementById('faculty-profile-dropdown');
+            if (d) d.style.display = 'none';
+        });
+
+        async function adminLogout() {
+            try {
+                const res = await fetch('/api/admin/logout', { method: 'POST' });
+                const data = await safeJsonFetch(res);
+                window.location.href = data.redirect_url || '/admin';
+            } catch (_) {
+                window.location.href = '/admin';
+            }
+        }
+
+        async function populateStudentDropdown() {
+            const sel = document.getElementById('rh-student-filter');
+            if (!sel) return;
+            try {
+                const res = await fetch('/api/admin/students');
+                const data = await safeJsonFetch(res);
+                if (data.success && Array.isArray(data.students)) {
+                    sel.innerHTML = '<option value="">All Students</option>';
+                    data.students.forEach(s => {
+                        const opt = document.createElement('option');
+                        opt.value = s.roll_no || s.id;
+                        opt.textContent = `${s.name} (${s.roll_no})`;
+                        sel.appendChild(opt);
+                    });
+                }
+            } catch (err) {
+                console.warn('Could not load student list:', err);
+            }
+        }
+
+        function debounceResumeHistorySearch() {
+            clearTimeout(rhSearchTimer);
+            rhSearchTimer = setTimeout(loadResumeHistory, 300);
+        }
+
+        function resetResumeHistoryFilters() {
+            document.getElementById('rh-search-input').value = '';
+            document.getElementById('rh-student-filter').value = '';
+            document.getElementById('rh-branch-filter').value = 'all';
+            document.getElementById('rh-status-filter').value = 'all';
+            loadResumeHistory();
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeListField(raw) {
+            if (!raw) return [];
+            let parsed = raw;
+            if (typeof parsed === 'string') {
+                try { parsed = JSON.parse(parsed); } catch (_) { return parsed.trim() ? [parsed.trim()] : []; }
+            }
+            if (Array.isArray(parsed)) return parsed;
+            if (typeof parsed === 'object') {
+                const out = [];
+                Object.values(parsed).forEach(v => {
+                    if (Array.isArray(v)) out.push(...v);
+                    else if (v !== null && v !== undefined && String(v).trim()) out.push(v);
+                });
+                return out;
+            }
+            return [];
+        }
+
+        function formatTimestamp(raw) {
+            if (!raw) return 'N/A';
+            try {
+                const d = new Date(raw);
+                if (!isNaN(d.getTime())) {
+                    return d.toLocaleString('en-IN', {
+                        day: '2-digit', month: 'short', year: 'numeric',
+                        hour: '2-digit', minute: '2-digit'
+                    });
+                }
+            } catch (_) {}
+            return String(raw).slice(0, 19).replace('T', ' ');
+        }
+
+        async function loadResumeHistory() {
+            const search = document.getElementById('rh-search-input')?.value.trim() || '';
+            const studentId = document.getElementById('rh-student-filter')?.value || '';
+            const branch = document.getElementById('rh-branch-filter')?.value || 'all';
+            const assessmentStatus = document.getElementById('rh-status-filter')?.value || 'all';
+
+            const tbody = document.getElementById('rh-table-tbody');
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:2.5rem; color:#64748B;"><i class="fa-solid fa-spinner fa-spin"></i> Loading resume analysis records...</td></tr>';
+
+            try {
+                const params = new URLSearchParams({ search, branch, assessment_status: assessmentStatus });
+                if (studentId) params.set('student_id', studentId);
+
+                const res = await fetch(`/api/admin/resume-history?${params.toString()}`);
+                const data = await safeJsonFetch(res);
+
+                if (!data.success) {
+                    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2rem; color:#EF4444;">${escapeHtml(data.error || 'Failed to load records.')}</td></tr>`;
+                    return;
+                }
+
+                const stats = data.stats || {};
+                document.getElementById('rh-stat-total').innerText = stats.total_analyses ?? 0;
+                document.getElementById('rh-stat-students').innerText = stats.unique_students ?? 0;
+                document.getElementById('rh-stat-ats').innerText = `${stats.avg_ats ?? 0}%`;
+                document.getElementById('rh-stat-tests').innerText = stats.tests_completed ?? 0;
+
+                rhRecordsCache = data.records || [];
+                document.getElementById('rh-showing-count').innerText = rhRecordsCache.length;
+
+                if (rhRecordsCache.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:2.5rem; color:#64748B;">No resume analysis records found matching your filters.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                rhRecordsCache.forEach(r => {
+                    const ats = Math.round(Number(r.ats_score || 0));
+                    const atsCls = ats >= 80 ? 'score-high' : (ats >= 60 ? 'score-mid' : 'score-low');
+                    const allSkills = normalizeListField(r.skills || r.skills_json);
+                    const skills = allSkills.slice(0, 4);
+                    const skillsHtml = skills.map(sk => `<span class="skill-chip-mini">${escapeHtml(sk)}</span>`).join('');
+                    const extraCount = allSkills.length > 4 ? `<span class="skill-chip-mini">+${allSkills.length - 4}</span>` : '';
+                    const testDone = Boolean(r.test_completed);
+                    const testBadge = testDone
+                        ? `<span class="status-badge status-done"><i class="fa-solid fa-check-circle"></i> ${r.mocktest_score !== null && r.mocktest_score !== undefined ? Math.round(Number(r.mocktest_score)) + '%' : 'Completed'}</span>`
+                        : `<span class="status-badge status-pend"><i class="fa-regular fa-clock"></i> Pending</span>`;
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>
+                            <div style="font-weight:700; color:#0F172A;">${escapeHtml(r.student_name || 'Student')}</div>
+                            <div style="font-size:0.76rem; color:#64748B;"><code>${escapeHtml(r.roll_no || 'N/A')}</code> &bull; ${escapeHtml(r.student_email || '')}</div>
+                        </td>
+                        <td>
+                            <div style="font-weight:600; color:#334155;">${escapeHtml(r.branch || 'CSE')}</div>
+                            <div style="font-size:0.75rem; color:#64748B;">Batch ${escapeHtml(r.batch_year || '2025')}</div>
+                        </td>
+                        <td>
+                            <div style="font-weight:700; color:#1E293B; max-width:240px; word-break:break-word;">
+                                <i class="fa-regular fa-file-pdf text-danger" style="color:#EF4444; margin-right:4px;"></i>${escapeHtml(r.filename || 'Resume.pdf')}
+                            </div>
+                            <div style="font-size:0.74rem; color:#64748B; margin-top:2px;">
+                                Record #${r.id} &bull; ${escapeHtml(formatTimestamp(r.created_at))}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="score-pill ${atsCls}">${ats}%</span>
+                        </td>
+                        <td>
+                            <div style="font-weight:700; color:#0F172A;">${escapeHtml(r.best_role || 'Software Engineer')}</div>
+                            <div style="font-size:0.76rem; color:#2563EB; font-weight:600; margin-bottom:4px;">${escapeHtml(r.best_match_company || 'Top Tech')}</div>
+                            <div>${skillsHtml}${extraCount}</div>
+                        </td>
+                        <td>${testBadge}</td>
+                        <td>
+                            <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                                <button type="button" class="btn-inspect" onclick="openResumeDetailModal(${r.id})">
+                                    <i class="fa-solid fa-eye"></i> View
+                                </button>
+                                <button type="button" class="btn-pdf-dl" onclick="downloadResumeRecordPdf(${r.id}, this)">
+                                    <i class="fa-solid fa-file-arrow-down"></i> PDF
+                                </button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:2rem; color:#EF4444;">Error loading records: ${escapeHtml(err.message)}</td></tr>`;
+            }
+        }
+
+        async function openResumeDetailModal(recordId) {
+            const modal = document.getElementById('rh-detail-modal');
+            const body = document.getElementById('rh-modal-body');
+            const title = document.getElementById('rh-modal-title');
+            const dlBtn = document.getElementById('rh-modal-download-btn');
+
+            modal.classList.add('active');
+            body.innerHTML = '<div style="text-align:center; padding:2rem;"><i class="fa-solid fa-spinner fa-spin"></i> Loading resume evaluation details...</div>';
+            dlBtn.href = `/api/admin/resume-history/${recordId}/download-pdf`;
+
+            try {
+                const res = await fetch(`/api/admin/resume-history/${recordId}`);
+                const data = await safeJsonFetch(res);
+                if (!data.success || !data.record) {
+                    body.innerHTML = `<div style="color:#EF4444;">${escapeHtml(data.error || 'Record not found.')}</div>`;
+                    return;
+                }
+
+                const s = data.student || {};
+                const r = data.record;
+                title.innerHTML = `<i class="fa-solid fa-file-invoice" style="color:#3B82F6; margin-right:6px;"></i> ${escapeHtml(s.name || 'Student')} (${escapeHtml(s.roll_no || 'N/A')}) &mdash; ${escapeHtml(r.filename || 'Resume')}`;
+
+                const skillList = normalizeListField(r.skills || r.skills_json);
+                const gapList = normalizeListField(r.skill_gaps || r.skill_gaps_json);
+                const compList = Array.isArray(r.suitable_companies) ? r.suitable_companies : [];
+                const projList = Array.isArray(r.projects) ? r.projects : [];
+                const achList = normalizeListField(r.achievements || r.achievements_json);
+
+                const skills = skillList.map(x => `<span class="skill-chip-mini" style="background:#EFF6FF; color:#1D4ED8;">${escapeHtml(x)}</span>`).join('') || '<span style="color:#64748B;">None extracted</span>';
+                const gaps = gapList.map(x => `<span class="skill-chip-mini" style="background:#FEF2F2; color:#DC2626;">${escapeHtml(x)}</span>`).join('') || '<span style="color:#059669;">No critical gaps</span>';
+                const companies = compList.slice(0, 6).map(c =>
+                    `<div style="padding:0.5rem 0.75rem; background:#FFFFFF; border:1px solid #E2E8F0; border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
+                        <div><strong>${escapeHtml(c.company || '')}</strong> <span style="font-size:0.8rem; color:#64748B;">(${escapeHtml(c.role || '')})</span></div>
+                        <span class="score-pill score-high">${Math.round(Number(c.match_score || 0))}% Match</span>
+                    </div>`
+                ).join('') || '<div style="color:#64748B;">No matched companies recorded.</div>';
+
+                const projects = projList.map(p =>
+                    `<div style="margin-bottom:0.5rem;"><strong>${escapeHtml((p && p.title) || 'Project')}</strong><div style="font-size:0.82rem; color:#475569;">${escapeHtml((p && p.description) || '')}</div></div>`
+                ).join('') || '<div style="color:#64748B;">No projects extracted.</div>';
+
+                const achievements = achList.map(a => `<li style="font-size:0.84rem; color:#334155;">${escapeHtml(a)}</li>`).join('') || '<li style="color:#64748B;">No achievements extracted.</li>';
+                const atsFeedback = r.full_analysis?.ats_breakdown?.feedback_summary || 'Evaluation complete.';
+
+                body.innerHTML = `
+                    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:0.85rem; margin-bottom:1.1rem;">
+                        <div class="detail-section-box" style="margin:0;">
+                            <div style="font-size:0.75rem; color:#64748B; font-weight:700;">ATS SCORE</div>
+                            <div style="font-size:1.5rem; font-weight:800; color:#2563EB;">${Math.round(Number(r.ats_score || 0))}%</div>
+                        </div>
+                        <div class="detail-section-box" style="margin:0;">
+                            <div style="font-size:0.75rem; color:#64748B; font-weight:700;">MOCK TEST SCORE</div>
+                            <div style="font-size:1.5rem; font-weight:800; color:#059669;">${r.test_completed && r.mocktest_score !== null ? Math.round(Number(r.mocktest_score)) + '%' : 'Pending'}</div>
+                        </div>
+                        <div class="detail-section-box" style="margin:0;">
+                            <div style="font-size:0.75rem; color:#64748B; font-weight:700;">BEST MATCH ROLE</div>
+                            <div style="font-size:1rem; font-weight:800; color:#0F172A; margin-top:0.25rem;">${escapeHtml(r.best_role || 'Software Engineer')}</div>
+                        </div>
+                    </div>
+
+                    <div class="detail-section-box">
+                        <h4><i class="fa-solid fa-comment-dots text-primary"></i> ATS Evaluation Summary</h4>
+                        <p style="margin:0; font-size:0.86rem; color:#334155; line-height:1.5;">${escapeHtml(atsFeedback)}</p>
+                    </div>
+
+                    <div class="detail-section-box">
+                        <h4><i class="fa-solid fa-code text-primary"></i> Extracted Skills (${skillList.length})</h4>
+                        <div>${skills}</div>
+                    </div>
+
+                    <div class="detail-section-box">
+                        <h4><i class="fa-solid fa-triangle-exclamation text-danger" style="color:#DC2626;"></i> Skill Gaps Identified</h4>
+                        <div>${gaps}</div>
+                    </div>
+
+                    <div class="detail-section-box">
+                        <h4><i class="fa-solid fa-building text-primary"></i> Top Matched Hiring Companies</h4>
+                        <div style="display:grid; gap:0.5rem;">${companies}</div>
+                    </div>
+
+                    <div class="detail-section-box">
+                        <h4><i class="fa-solid fa-diagram-project text-primary"></i> Extracted Projects</h4>
+                        ${projects}
+                    </div>
+
+                    <div class="detail-section-box" style="margin-bottom:0;">
+                        <h4><i class="fa-solid fa-trophy text-warning"></i> Extracted Achievements</h4>
+                        <ul style="margin:0; padding-left:1.25rem;">${achievements}</ul>
+                    </div>
+                `;
+            } catch (err) {
+                body.innerHTML = `<div style="color:#EF4444;">Error loading details: ${escapeHtml(err.message)}</div>`;
+            }
+        }
+
+        function closeResumeDetailModal(e) {
+            if (e && e.target !== document.getElementById('rh-detail-modal')) return;
+            document.getElementById('rh-detail-modal').classList.remove('active');
+        }
+
+        async function downloadResumeRecordPdf(recordId, btnEl) {
+            const orig = btnEl ? btnEl.innerHTML : '';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> PDF...';
+            }
+            try {
+                const url = `/api/admin/resume-history/${recordId}/download-pdf`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Failed to generate PDF report');
+                const disp = res.headers.get('Content-Disposition') || '';
+                let filename = `Resume_Analysis_${recordId}_Report.pdf`;
+                const m = disp.match(/filename\*?=(?:UTF-8'')?["']?([^"';\n]+)["']?/i);
+                if (m && m[1]) filename = decodeURIComponent(m[1].trim());
+                const blob = await res.blob();
+                const blobUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { a.remove(); window.URL.revokeObjectURL(blobUrl); }, 300);
+                showToast('PDF report downloaded!', 'success');
+            } catch (err) {
+                showToast(err.message || 'Download error', 'error');
+            } finally {
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.innerHTML = orig;
+                }
+            }
+        }
+
+        async function downloadAllResumeHistoryExcel() {
+            const btn = document.getElementById('btn-export-all-resumes-excel');
+            const orig = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Exporting...';
+            }
+            try {
+                const search = document.getElementById('rh-search-input')?.value.trim() || '';
+                const studentId = document.getElementById('rh-student-filter')?.value || '';
+                const branch = document.getElementById('rh-branch-filter')?.value || 'all';
+                const assessmentStatus = document.getElementById('rh-status-filter')?.value || 'all';
+
+                const params = new URLSearchParams({ search, branch, assessment_status: assessmentStatus });
+                if (studentId) params.set('student_id', studentId);
+
+                const res = await fetch(`/api/admin/resume-history/export-excel?${params.toString()}`);
+                if (!res.ok) throw new Error('Failed to export Excel report');
+                const disp = res.headers.get('Content-Disposition') || '';
+                let filename = 'All_Students_Resume_Analyses.xlsx';
+                const m = disp.match(/filename\*?=(?:UTF-8'')?["']?([^"';\n]+)["']?/i);
+                if (m && m[1]) filename = decodeURIComponent(m[1].trim());
+                const blob = await res.blob();
+                const blobUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = blobUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { a.remove(); window.URL.revokeObjectURL(blobUrl); }, 300);
+                showToast('All resume analyses Excel report downloaded!', 'success');
+            } catch (err) {
+                showToast(err.message || 'Export error', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = orig;
+                }
+            }
+        }
+    </script>
+</body>
+</html>

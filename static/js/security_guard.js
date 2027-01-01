@@ -42,7 +42,8 @@
     var isAuthPage = currentPath === '/student/login' || 
                      currentPath === '/login' || 
                      currentPath === '/admin/login' || 
-                     currentPath.indexOf('/login') !== -1;
+                     currentPath.indexOf('/login') !== -1 ||
+                     (typeof document !== 'undefined' && document.getElementById('portal-admin-container') !== null);
 
     // IMMEDIATE LOCKOUT ENFORCEMENT: If locked out, prevent accessing the software until login
     if (!isAuthPage && isLockoutActive() && hardRefreshLockoutEnabled) {
@@ -171,8 +172,6 @@
             showSecurityToast('Developer Tools access is locked by security policy.');
             return false;
         }
-
-        const ctrlOrMeta = e.ctrlKey || e.metaKey;
 
         // Ctrl + Shift + I (Inspect)
         // Ctrl + Shift + J (Console)

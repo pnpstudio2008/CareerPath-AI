@@ -77,7 +77,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 2rem;
+            padding: 0 1.25rem;
+            gap: 0.75rem;
             position: fixed;
             top: 0;
             left: 0;
@@ -89,7 +90,7 @@
         .admin-nav-left {
             display: flex;
             align-items: center;
-            gap: 1rem;
+            gap: 0.75rem;
             width: auto;
             flex-shrink: 0;
         }
@@ -135,22 +136,27 @@
         .admin-nav-center {
             display: flex;
             align-items: center;
-            gap: 0.4rem;
+            gap: 0.2rem;
+            min-width: 0;
+            overflow-x: auto;
+            scrollbar-width: none;
         }
+        .admin-nav-center::-webkit-scrollbar { display: none; }
 
         .admin-nav-link {
-            padding: 0.55rem 0.95rem;
+            padding: 0.45rem 0.72rem;
             border-radius: 9999px;
             text-decoration: none;
             color: var(--admin-text-muted);
-            font-size: 0.85rem;
+            font-size: 0.78rem;
             font-weight: 500;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.45rem;
+            gap: 0.35rem;
             line-height: 1;
             white-space: nowrap;
+            flex-shrink: 0;
             transition: all 0.2s ease;
         }
 
@@ -526,12 +532,6 @@
             border: 1px solid #BFDBFE;
         }
 
-        .tag-alumni {
-            background: #F5F3FF;
-            color: #7C3AED;
-            border: 1px solid #DDD6FE;
-        }
-
         /* Charts Grid */
         .charts-grid-2x2 {
             display: grid;
@@ -689,7 +689,7 @@
         </div>
         <div class="admin-nav-center">
             <a href="/admin" class="admin-nav-link"><i data-lucide="layout-dashboard"></i> Cohort Management</a>
-            <a href="/admin/alumni" class="admin-nav-link"><i data-lucide="users"></i> Alumni Records</a>
+            <a href="/admin/resume-history" class="admin-nav-link"><i data-lucide="file-search"></i> Resume History</a>
             <a href="/admin/analytics" class="admin-nav-link active"><i data-lucide="bar-chart-3"></i> Placement Analytics</a>
             <a href="/faculty/profile" class="admin-nav-link"><i data-lucide="user-check"></i> Faculty Profile</a>
             <a href="/admin/settings" class="admin-nav-link"><i data-lucide="settings"></i> Settings</a>
@@ -719,7 +719,7 @@
                         <i data-lucide="bar-chart-2" style="width:14px;height:14px;"></i> Placement Intelligence &amp; Analytics
                     </div>
                     <h1 class="admin-hero-title">Placement &amp; <span>Cohort Analytics</span></h1>
-                    <p class="admin-hero-desc">Real-time interactive graphical telemetry. Monitor ongoing students' preparation readiness, ATS scores, quiz performance, and contrast them with verified alumni packages and hiring trajectory.</p>
+                    <p class="admin-hero-desc">Real-time interactive graphical telemetry. Monitor ongoing students' preparation readiness, ATS scores, and quiz performance across departments.</p>
                 </div>
                 <div class="admin-hero-right">
                     <button class="btn btn-outline" onclick="fetchAnalyticsData()" style="background:#FFFFFF; border:1px solid #CBD5E1; color:#0F172A; font-weight:600; padding:0.6rem 1.25rem; border-radius:10px; display:inline-flex; align-items:center; gap:0.5rem; cursor:pointer;">
@@ -760,17 +760,6 @@
                         <span class="ak-label">Average ATS Readiness</span>
                         <h3 class="ak-value" id="kpi-avg-ats">--%</h3>
                         <span class="ak-sub" style="color:#8B5CF6;"><i data-lucide="zap" style="width:13px;height:13px;"></i> AI ATS Powered</span>
-                    </div>
-                </div>
-
-                <div class="analytics-kpi-card">
-                    <div class="ak-icon-wrap ak-icon-amber">
-                        <img src="/static/images/kpi_alumni_package.svg" alt="Average Alumni Package">
-                    </div>
-                    <div class="ak-info">
-                        <span class="ak-label">Average Alumni Package</span>
-                        <h3 class="ak-value" id="kpi-avg-ctc">₹-- LPA</h3>
-                        <span class="ak-sub" style="color:#D97706;"><i data-lucide="award" style="width:13px;height:13px;"></i> Highest: <span id="kpi-highest-ctc">₹-- LPA</span></span>
                     </div>
                 </div>
             </div>
@@ -870,75 +859,6 @@
                 </div>
             </div>
 
-            <!-- ============================================================ -->
-            <!-- SECTION 2: ALUMNI STUDENTS PROGRESS (DEDICATED GRAPHS)       -->
-            <!-- ============================================================ -->
-            <div class="analytics-section-header">
-                <div>
-                    <h2><i data-lucide="award" style="color:#8B5CF6;"></i> Alumni Students Progress &amp; Placements</h2>
-                    <p>Verified placement packages (CTC), top recruiting partners, difficulty ratings, and yearly growth trends.</p>
-                </div>
-                <span class="section-tag tag-alumni">Alumni Success</span>
-            </div>
-
-            <div class="charts-grid-2x2">
-                <!-- Chart 5: Package / CTC Distribution -->
-                <div class="chart-card">
-                    <div class="chart-card-header">
-                        <div>
-                            <h3 class="chart-title"><i class="fa-solid fa-money-bill-trend-up" style="color:#10B981;"></i> Package (CTC) Distribution (LPA)</h3>
-                            <p class="chart-subtitle">Number of alumni placed across various salary brackets</p>
-                        </div>
-                        <span class="chart-pill">CTC Brackets</span>
-                    </div>
-                    <div class="chart-body-wrapper">
-                        <canvas id="chart-alumni-ctc"></canvas>
-                    </div>
-                </div>
-
-                <!-- Chart 6: Top Recruiting Companies -->
-                <div class="chart-card">
-                    <div class="chart-card-header">
-                        <div>
-                            <h3 class="chart-title"><i class="fa-solid fa-building" style="color:#3B82F6;"></i> Top Recruiters &amp; Hiring Partners</h3>
-                            <p class="chart-subtitle">Total alumni placed across prominent tech enterprises</p>
-                        </div>
-                        <span class="chart-pill">Recruiters</span>
-                    </div>
-                    <div class="chart-body-wrapper">
-                        <canvas id="chart-alumni-companies"></canvas>
-                    </div>
-                </div>
-
-                <!-- Chart 7: Interview Difficulty Breakdown -->
-                <div class="chart-card">
-                    <div class="chart-card-header">
-                        <div>
-                            <h3 class="chart-title"><i class="fa-solid fa-gauge-high" style="color:#F59E0B;"></i> Interview Round Difficulty Breakdown</h3>
-                            <p class="chart-subtitle">Alumni reporting on test difficulty &amp; technical rigour</p>
-                        </div>
-                        <span class="chart-pill">Interview Rigour</span>
-                    </div>
-                    <div class="chart-body-wrapper">
-                        <canvas id="chart-alumni-difficulty"></canvas>
-                    </div>
-                </div>
-
-                <!-- Chart 8: Year-on-Year Placement Trajectory -->
-                <div class="chart-card">
-                    <div class="chart-card-header">
-                        <div>
-                            <h3 class="chart-title"><i class="fa-solid fa-arrow-trend-up" style="color:#6366F1;"></i> Year-on-Year Placement Trajectory</h3>
-                            <p class="chart-subtitle">Annual average salary progression and total alumni placed</p>
-                        </div>
-                        <span class="chart-pill">Annual Trend</span>
-                    </div>
-                    <div class="chart-body-wrapper">
-                        <canvas id="chart-alumni-trajectory"></canvas>
-                    </div>
-                </div>
-            </div>
-
         </main>
     </div>
 
@@ -980,7 +900,6 @@
                 if (data.success) {
                     updateKPICards(data.kpis);
                     renderOngoingCharts(data.ongoing_students);
-                    renderAlumniCharts(data.alumni_progress);
                     if (typeof lucide !== 'undefined') lucide.createIcons();
                 }
             } catch (err) {
@@ -994,8 +913,6 @@
             document.getElementById('kpi-placement-rate').innerText = (kpis.placement_rate || 0) + '%';
             document.getElementById('kpi-placed-count').innerText = kpis.placed_students || 0;
             document.getElementById('kpi-avg-ats').innerText = (kpis.avg_ats || 0) + '%';
-            document.getElementById('kpi-avg-ctc').innerText = `₹${kpis.avg_ctc || 0} LPA`;
-            document.getElementById('kpi-highest-ctc').innerText = `₹${kpis.highest_ctc || 0} LPA`;
         }
 
         // ==========================================
@@ -1122,140 +1039,6 @@
                     },
                     scales: {
                         r: { beginAtZero: true, max: 100, ticks: { display: false } }
-                    }
-                }
-            });
-        }
-
-        // ==========================================
-        // RENDER ALUMNI PROGRESS CHARTS
-        // ==========================================
-        function renderAlumniCharts(alumni) {
-            if (!alumni) return;
-
-            // Chart 5: Package / CTC Distribution (Bar)
-            if (chartInstances.ctc) chartInstances.ctc.destroy();
-            const ctxCtc = document.getElementById('chart-alumni-ctc').getContext('2d');
-            chartInstances.ctc = new Chart(ctxCtc, {
-                type: 'bar',
-                data: {
-                    labels: alumni.ctc_brackets.labels,
-                    datasets: [{
-                        label: 'Alumni Placed',
-                        data: alumni.ctc_brackets.counts,
-                        backgroundColor: ['#60A5FA', '#34D399', '#A78BFA', '#FBBF24', '#F43F5E'],
-                        borderRadius: 8
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        y: { beginAtZero: true, title: { display: true, text: 'No. of Alumni' } },
-                        x: { grid: { display: false } }
-                    }
-                }
-            });
-
-            // Chart 6: Top Companies (Horizontal Bar)
-            if (chartInstances.companies) chartInstances.companies.destroy();
-            const ctxCompanies = document.getElementById('chart-alumni-companies').getContext('2d');
-            chartInstances.companies = new Chart(ctxCompanies, {
-                type: 'bar',
-                data: {
-                    labels: alumni.top_companies.labels,
-                    datasets: [{
-                        label: 'Total Hires',
-                        data: alumni.top_companies.hires,
-                        backgroundColor: '#3B82F6',
-                        borderRadius: 6
-                    }]
-                },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { beginAtZero: true, title: { display: true, text: 'Alumni Hired' } },
-                        y: { grid: { display: false } }
-                    }
-                }
-            });
-
-            // Chart 7: Interview Difficulty Breakdown (Polar Area / Pie)
-            if (chartInstances.difficulty) chartInstances.difficulty.destroy();
-            const ctxDiff = document.getElementById('chart-alumni-difficulty').getContext('2d');
-            chartInstances.difficulty = new Chart(ctxDiff, {
-                type: 'pie',
-                data: {
-                    labels: alumni.difficulty_split.labels,
-                    datasets: [{
-                        data: alumni.difficulty_split.percentages,
-                        backgroundColor: ['#10B981', '#F59E0B', '#EF4444'],
-                        borderWidth: 2,
-                        borderColor: '#FFFFFF'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } },
-                        tooltip: { callbacks: { label: item => ` ${item.label}: ${item.raw}%` } }
-                    }
-                }
-            });
-
-            // Chart 8: Year-on-Year Placement Trajectory (Line)
-            if (chartInstances.trajectory) chartInstances.trajectory.destroy();
-            const ctxTraj = document.getElementById('chart-alumni-trajectory').getContext('2d');
-            chartInstances.trajectory = new Chart(ctxTraj, {
-                type: 'line',
-                data: {
-                    labels: alumni.yearly_trajectory.labels,
-                    datasets: [
-                        {
-                            label: 'Avg Package (LPA ₹)',
-                            data: alumni.yearly_trajectory.avg_package,
-                            borderColor: '#3B82F6',
-                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                            fill: true,
-                            tension: 0.35,
-                            yAxisID: 'y'
-                        },
-                        {
-                            label: 'Total Placed Alumni',
-                            data: alumni.yearly_trajectory.placed_count,
-                            borderColor: '#8B5CF6',
-                            backgroundColor: 'transparent',
-                            borderDash: [4, 4],
-                            tension: 0.35,
-                            yAxisID: 'y1'
-                        }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 12 } } }
-                    },
-                    scales: {
-                        y: {
-                            type: 'linear',
-                            display: true,
-                            position: 'left',
-                            title: { display: true, text: 'Avg Package (₹ LPA)' }
-                        },
-                        y1: {
-                            type: 'linear',
-                            display: true,
-                            position: 'right',
-                            grid: { drawOnChartArea: false },
-                            title: { display: true, text: 'Total Placed Alumni' }
-                        }
                     }
                 }
             });

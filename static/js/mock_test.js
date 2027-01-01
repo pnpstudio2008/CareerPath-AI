@@ -75,7 +75,7 @@ window.handleHeroStartMockTest = function() {
         if (typeof navigateTo === 'function') navigateTo('analyzer');
         return;
     }
-    generateAndStartMockTest();
+    startMockTestFilterWizard();
 };
 
 window.handleHeroConfigMockTest = function() {
@@ -84,9 +84,226 @@ window.handleHeroConfigMockTest = function() {
         if (typeof navigateTo === 'function') navigateTo('analyzer');
         return;
     }
-    const cfg = document.getElementById('mocktest-config-wrapper');
-    if (cfg) cfg.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    startMockTestFilterWizard();
 };
+
+// ==========================================================================
+// MOCK TEST FILTER WIZARD (Interactive Step-by-Step Selection Flow)
+// ==========================================================================
+let currentWizardStep = 1;
+
+/**
+ * Initiates the Step-by-Step Filter Wizard for Mock Test.
+ * Step 1: Target Career Track / Role
+ * Step 2: Target Skills / Technologies
+ * Step 3: Difficulty Level
+ * Step 4: Number of Questions & Duration
+ * Once filters are completed, generates and starts the mock test.
+ */
+function startMockTestFilterWizard() {
+    if (!isResumeAnalyzed()) {
+        showToast('Mock Assessment Locked: You must upload and analyze your resume first.', 'warning');
+        if (typeof navigateTo === 'function') navigateTo('analyzer');
+        return;
+    }
+
+    const startView = document.getElementById('mocktest-start-view');
+    const wizardView = document.getElementById('mocktest-wizard-view');
+
+    if (startView) startView.style.display = 'none';
+    if (wizardView) wizardView.style.display = 'block';
+
+    goToWizardStep(1);
+
+    const configWrapper = document.getElementById('mocktest-config-wrapper');
+    if (configWrapper) {
+        configWrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+function cancelMockTestWizard() {
+    const startView = document.getElementById('mocktest-start-view');
+    const wizardView = document.getElementById('mocktest-wizard-view');
+
+    if (wizardView) wizardView.style.display = 'none';
+    if (startView) startView.style.display = 'block';
+}
+
+function goToWizardStep(step) {
+    if (step < 1 || step > 4) return;
+
+    // Validation when moving beyond Step 2
+    if (step > 2 && currentWizardStep === 2) {
+        if (!mockActiveSkills || mockActiveSkills.length === 0) {
+            showToast('Please select at least 1 verified skill to continue.', 'warning');
+            return;
+        }
+    }
+
+    currentWizardStep = step;
+
+    // Show only target step content
+    for (let i = 1; i <= 4; i++) {
+        const stepEl = document.getElementById(`mock-step-${i}`);
+        if (stepEl) stepEl.style.display = (i === step) ? 'block' : 'none';
+    }
+
+    // Update Counter & Progress Bar
+    const counterEl = document.getElementById('wizard-current-step-num');
+    if (counterEl) counterEl.innerText = step;
+
+    const progBar = document.getElementById('wizard-progress-bar');
+    if (progBar) {
+        const pct = Math.round((step / 4) * 100);
+        progBar.style.width = `${pct}%`;
+    }
+
+    // Update Pills
+    for (let i = 1; i <= 4; i++) {
+        const pill = document.getElementById(`wizard-pill-${i}`);
+        if (!pill) continue;
+        pill.classList.remove('active', 'completed');
+        if (i < step) {
+            pill.classList.add('completed');
+        } else if (i === step) {
+            pill.classList.add('active');
+        }
+    }
+
+    // If on Step 4, update summary recap
+    if (step === 4) {
+        updateWizardSummary();
+    }
+}
+
+function selectWizardRole(role, cardEl) {
+    mockTargetRole = role;
+    const roleSelect = document.getElementById('mocktest-role-select');
+    if (roleSelect) roleSelect.value = role;
+
+    const step1 = document.getElementById('mock-step-1');
+    if (step1) {
+        step1.querySelectorAll('.wizard-card-option').forEach(card => {
+            card.classList.remove('selected');
+            const radio = card.querySelector('.wco-radio');
+            if (radio) radio.innerHTML = '<i class="fa-regular fa-circle"></i>';
+        });
+    }
+    if (cardEl) {
+        cardEl.classList.add('selected');
+        const radio = cardEl.querySelector('.wco-radio');
+        if (radio) radio.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+    }
+}
+
+function selectWizardDifficulty(diff, cardEl) {
+    const diffSelect = document.getElementById('mocktest-difficulty-select');
+    if (diffSelect) diffSelect.value = diff;
+
+    const step3 = document.getElementById('mock-step-3');
+    if (step3) {
+        step3.querySelectorAll('.wizard-card-option').forEach(card => {
+            card.classList.remove('selected');
+            const radio = card.querySelector('.wco-radio');
+            if (radio) radio.innerHTML = '<i class="fa-regular fa-circle"></i>';
+        });
+    }
+    if (cardEl) {
+        cardEl.classList.add('selected');
+        const radio = cardEl.querySelector('.wco-radio');
+        if (radio) radio.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+    }
+}
+
+function selectWizardCount(count, cardEl) {
+    const countSelect = document.getElementById('mocktest-count-select');
+    if (countSelect) countSelect.value = count;
+
+    const step4 = document.getElementById('mock-step-4');
+    if (step4) {
+        step4.querySelectorAll('.wizard-card-option').forEach(card => {
+            card.classList.remove('selected');
+            const radio = card.querySelector('.wco-radio');
+            if (radio) radio.innerHTML = '<i class="fa-regular fa-circle"></i>';
+        });
+    }
+    if (cardEl) {
+        cardEl.classList.add('selected');
+        const radio = cardEl.querySelector('.wco-radio');
+        if (radio) radio.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+    }
+
+    updateWizardSummary();
+}
+
+function selectAllWizardSkills() {
+    const container = document.getElementById('mocktest-tags-container');
+    if (!container) return;
+    const chips = container.querySelectorAll('.m-skill-chip');
+    mockActiveSkills = [];
+    chips.forEach(chip => {
+        chip.classList.remove('unselected');
+        chip.classList.add('selected');
+        const span = chip.querySelector('span');
+        const tag = span ? span.innerText.trim() : '';
+        if (tag) mockActiveSkills.push(tag);
+        chip.innerHTML = `<i class="fa-solid fa-check"></i> <span>${tag}</span> <span style="font-size:0.68rem; background:rgba(16,185,129,0.15); color:#059669; padding:2px 6px; border-radius:999px; margin-left:6px; font-weight:600;"><i class="fa-solid fa-building" style="font-size:0.6rem;"></i> Company Matched</span>`;
+    });
+    showToast(`Selected all ${mockActiveSkills.length} skills`, 'info');
+    updateWizardSummary();
+}
+
+function clearAllWizardSkills() {
+    const container = document.getElementById('mocktest-tags-container');
+    if (!container) return;
+    const chips = container.querySelectorAll('.m-skill-chip');
+    mockActiveSkills = [];
+    chips.forEach(chip => {
+        chip.classList.remove('selected');
+        chip.classList.add('unselected');
+        const span = chip.querySelector('span');
+        const tag = span ? span.innerText.trim() : '';
+        chip.innerHTML = `<i class="fa-regular fa-square"></i> <span>${tag}</span>`;
+    });
+    showToast('Cleared all skills. Please select at least 1 skill to test.', 'warning');
+    updateWizardSummary();
+}
+
+function updateWizardSummary() {
+    const roleVal = document.getElementById('wsr-role-val');
+    const skillsVal = document.getElementById('wsr-skills-val');
+    const diffVal = document.getElementById('wsr-diff-val');
+    const countVal = document.getElementById('wsr-count-val');
+
+    const roleSelect = document.getElementById('mocktest-role-select');
+    const diffSelect = document.getElementById('mocktest-difficulty-select');
+    const countSelect = document.getElementById('mocktest-count-select');
+
+    if (roleVal && roleSelect) {
+        roleVal.innerText = roleSelect.options[roleSelect.selectedIndex]?.text || mockTargetRole;
+    }
+    if (skillsVal) {
+        const count = mockActiveSkills ? mockActiveSkills.length : 0;
+        skillsVal.innerText = `${count} Skills (${(mockActiveSkills || []).slice(0, 3).join(', ')}${count > 3 ? '...' : ''})`;
+    }
+    if (diffVal && diffSelect) {
+        diffVal.innerText = diffSelect.options[diffSelect.selectedIndex]?.text || 'Adaptive / Mixed';
+    }
+    if (countVal && countSelect) {
+        const cnt = countSelect.value || '12';
+        countVal.innerText = `${cnt} Questions • ${cnt} Minutes`;
+    }
+}
+
+function finishFilterWizardAndStartTest() {
+    if (!mockActiveSkills || mockActiveSkills.length === 0) {
+        showToast('Please select at least 1 verified skill to test.', 'warning');
+        goToWizardStep(2);
+        return;
+    }
+
+    generateAndStartMockTest();
+}
 
 /**
  * Gathers skills strictly from verified company requirements matched against resume.
@@ -97,6 +314,8 @@ function updateMockSkillsPreview() {
     const configWrapper = document.getElementById('mocktest-config-wrapper');
     const container = document.getElementById('mocktest-tags-container');
     const indicator = document.getElementById('mocktest-skills-count-text');
+    const startView = document.getElementById('mocktest-start-view');
+    const wizardView = document.getElementById('mocktest-wizard-view');
 
     const analyzed = isResumeAnalyzed();
 
@@ -110,6 +329,8 @@ function updateMockSkillsPreview() {
     // Resume is analyzed -> Show Config
     if (lockedWrapper) lockedWrapper.style.display = 'none';
     if (configWrapper) configWrapper.style.display = 'block';
+    if (startView) startView.style.display = 'block';
+    if (wizardView) wizardView.style.display = 'none';
 
     if (!container) return;
 
@@ -164,6 +385,7 @@ function updateMockSkillsPreview() {
                 this.innerHTML = `<i class="fa-solid fa-check"></i> <span>${tag}</span> <span style="font-size:0.68rem; background:rgba(16,185,129,0.15); color:#059669; padding:2px 6px; border-radius:999px; margin-left:6px; font-weight:600;"><i class="fa-solid fa-building" style="font-size:0.6rem;"></i> Company Matched</span>`;
                 if (!mockActiveSkills.includes(tag)) mockActiveSkills.push(tag);
             }
+            updateWizardSummary();
         };
         container.appendChild(pill);
     });
@@ -194,7 +416,7 @@ function launchTailoredMockTestFromResume() {
             
             startMandatoryPreGeneratedTest(window.currentResumeAnalysis.mandatory_mocktest);
         } else {
-            generateAndStartMockTest();
+            startMockTestFilterWizard();
         }
     }, 400);
 }
@@ -585,6 +807,9 @@ async function submitMockTest() {
             role: mockTargetRole,
             skills: mockActiveSkills,
             skill_breakdown: data.skill_breakdown,
+            detailed_review: data.detailed_review || [],
+            mistakes: data.mistakes || [],
+            recommended_videos: data.recommended_videos || [],
             time_taken_seconds: timeSpent,
             completed_at: new Date().toISOString()
         };
@@ -804,6 +1029,43 @@ function renderMockScorecard(data) {
         `;
     }
 
+    // 5B. Mistake-Based Tutorial Videos (Strictly matched to user's mistakes)
+    const escHtml = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const recVideos = data.recommended_videos || [];
+    let tutorialVideosHtml = '';
+    if (recVideos.length > 0) {
+        tutorialVideosHtml = `
+            <div class="scorecard-videos-section mt-4 p-4" style="background: linear-gradient(135deg, #F0F9FF 0%, #EEF2FF 100%); border:1.5px solid #93C5FD; border-radius:16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+                    <div>
+                        <h3 style="margin:0; font-size:1.05rem; color:#1E3A8A;"><i class="fa-solid fa-circle-play text-primary"></i> Targeted Tutorial Videos (Based on Your Mistakes)</h3>
+                        <p style="margin:0.2rem 0 0; font-size:0.82rem; color:#3B82F6;">Only the specific tutorial lessons matching the mistakes you made are included below:</p>
+                    </div>
+                    <span class="badge badge-primary font-bold">${recVideos.length} Targeted Lesson${recVideos.length > 1 ? 's' : ''}</span>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:0.85rem;">
+                    ${recVideos.map(v => `
+                        <div style="background:#fff; border:1px solid #BFDBFE; border-radius:12px; padding:0.9rem; display:flex; flex-direction:column; justify-content:space-between;">
+                            <div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
+                                    <span class="badge badge-primary" style="font-size:0.7rem;">${escHtml(v.language)}</span>
+                                    <span style="font-size:0.74rem; color:#64748B; font-weight:600;"><i class="fa-regular fa-clock"></i> ${escHtml(v.duration)}</span>
+                                </div>
+                                <strong style="color:#0F172A; font-size:0.92rem; display:block; margin-bottom:0.35rem;">${escHtml(v.title)}</strong>
+                                <p style="margin:0 0 0.65rem; font-size:0.77rem; color:#991B1B; background:#FEF2F2; padding:0.45rem 0.6rem; border-radius:8px; border:1px solid #FECACA;">
+                                    <strong>Why recommended:</strong> ${escHtml(v.reason)}
+                                </p>
+                            </div>
+                            <a href="${escHtml(v.watch_url)}" target="_blank" rel="noopener" class="btn btn-sm btn-primary" style="display:inline-flex; align-items:center; justify-content:center; gap:0.4rem; font-size:0.78rem; text-decoration:none; font-weight:700;">
+                                <i class="fa-solid fa-play"></i> Watch Tutorial Video
+                            </a>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
     // 6. Question-by-Question Detailed Review
     let reviewHtml = '';
     (data.detailed_review || []).forEach((q, idx) => {
@@ -922,6 +1184,9 @@ function renderMockScorecard(data) {
         <!-- Interactive Remediation Resources from learn-anything.xyz -->
         ${resourcesHtml}
 
+        <!-- Targeted Tutorial Videos Based on Mistakes -->
+        ${tutorialVideosHtml}
+
         <!-- Skill by Skill Breakdown -->
         <div class="scorecard-skills-section mt-4 p-4" style="background:var(--bg-base); border-radius:var(--radius-lg);">
             <h3><i class="fa-solid fa-chart-pie text-primary"></i> Skill-by-Skill Performance Breakdown</h3>
@@ -959,7 +1224,12 @@ function renderMockScorecard(data) {
 function retakeMockTest() {
     document.getElementById('mocktest-scorecard-wrapper').style.display = 'none';
     document.getElementById('mocktest-active-wrapper').style.display = 'none';
-    document.getElementById('mocktest-config-wrapper').style.display = 'block';
+    const configWrapper = document.getElementById('mocktest-config-wrapper');
+    if (configWrapper) configWrapper.style.display = 'block';
+    const startView = document.getElementById('mocktest-start-view');
+    const wizardView = document.getElementById('mocktest-wizard-view');
+    if (startView) startView.style.display = 'block';
+    if (wizardView) wizardView.style.display = 'none';
     window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 

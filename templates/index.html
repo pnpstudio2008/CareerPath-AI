@@ -98,9 +98,6 @@
                 <a href="#prep" class="nav-link saas-nav-link" onclick="navigateTo('prep')">
                     <i class="fa-solid fa-laptop-code"></i> <span>Practice</span>
                 </a>
-                <a href="#alumni" class="nav-link saas-nav-link" onclick="navigateTo('alumni')">
-                    <i class="fa-solid fa-users-viewfinder"></i> <span>Alumni Hub</span>
-                </a>
             </nav>
 
             <!-- Right Actions -->
@@ -214,7 +211,7 @@
                                         <span class="notif-item-name">Adaptive Mock Practice</span>
                                         <span class="notif-status-badge green"><i class="fa-solid fa-circle-check"></i> Active</span>
                                     </div>
-                                    <div class="notif-item-desc">Practice technical assessment tests curated by alumni seniors.</div>
+                                    <div class="notif-item-desc">Practice curated technical assessment tests and benchmark quizzes.</div>
                                 </div>
                             </div>
                         </div>
@@ -264,10 +261,6 @@
                         {% endif %}
                         {% if user.type == 'admin' %}
                         <a href="/api/admin/logout" class="saas-dropdown-link danger">
-                            <i class="fa-solid fa-right-from-bracket"></i> <span>Logout</span>
-                        </a>
-                        {% elif user.type == 'alumni' %}
-                        <a href="/api/alumni/logout" class="saas-dropdown-link danger">
                             <i class="fa-solid fa-right-from-bracket"></i> <span>Logout</span>
                         </a>
                         {% else %}
@@ -419,10 +412,6 @@
                             </svg>
                         </span>
                     </h1>
-
-                    <p class="hero-desc">
-                        Get AI-powered resume analysis, personalized career path suggestions, recruiter benchmarking insights, and placement-ready preparation — all in one workspace.
-                    </p>
 
                     <div class="hero-cta-group">
                         <button class="btn-saas-primary" onclick="navigateTo('analyzer')">
@@ -1213,10 +1202,10 @@
                         Placement <span class="text-blue">Practice</span>
                     </h1>
                     <p class="prep-hero-subtitle">
-                        Solve curated mock tests from top placed alumni.
+                        Solve curated technical and company-specific placement mock tests.
                     </p>
-                    <button type="button" class="btn prep-hero-cta" onclick="navigateTo('alumni')">
-                        <i class="fa-solid fa-trophy"></i> Explore Alumni Hall of Fame <i class="fa-solid fa-arrow-right"></i>
+                    <button type="button" class="btn prep-hero-cta" onclick="navigateTo('mocktest')">
+                        <i class="fa-solid fa-bolt"></i> Launch Adaptive Mock Test <i class="fa-solid fa-arrow-right"></i>
                     </button>
                 </div>
 
@@ -1426,7 +1415,7 @@
                     <div class="benchmark-compare-icon"><i class="fa-solid fa-medal"></i></div>
                     <div>
                         <h4 id="benchmark-compare-title">Benchmark Target vs Previous Best Scorer</h4>
-                        <p id="benchmark-compare-desc" style="font-size:0.88rem; color:var(--text-secondary); margin-top:0.2rem;">Comparing your score against top placed alumni records.</p>
+                        <p id="benchmark-compare-desc" style="font-size:0.88rem; color:var(--text-secondary); margin-top:0.2rem;">Comparing your score against top company benchmark records.</p>
                     </div>
                 </div>
 
@@ -1435,210 +1424,6 @@
             </div>
 
             </section>
-
-        <!-- ========================================== -->
-        <!-- SECTION 3: ALUMNI EXPERIENCE PORTAL       -->
-        <!-- ========================================== -->
-        
-        <!-- ========================================== -->
-        <!-- SECTION: ALUMNI HUB & LEADERBOARD          -->
-        <!-- ========================================== -->
-        <section id="section-alumni" class="app-section">
-            <div class="alumni-hub-wrapper">
-
-                <!-- 1. TOP HERO SECTION WITH PODIUM & STATS -->
-                <div class="alumni-hub-hero">
-                    
-                    <!-- Left: Header info -->
-                    <div class="ahh-left">
-                        <div class="ahh-badge">
-                            <i class="fa-solid fa-trophy"></i> Hall of Fame
-                        </div>
-                        <h1 class="ahh-title">
-                            Top <span class="highlight-blue">Performers</span><br>
-                            <span class="ahh-subtitle-sub">(Hall of Fame)</span>
-                        </h1>
-                        <p class="ahh-desc">
-                            Celebrate our alumni who have solved the most problems and achieved the highest scores.
-                        </p>
-                    </div>
-
-                    <!-- Center: 3D Olympic Podium -->
-                    <div class="ahh-podium-center">
-                        <div class="alumni-podium-display" id="alumni-podium-display">
-                            <!-- Rank 2: Left -->
-                            <div class="podium-col rank-2-col" onclick="openAlumniDetailByRank(2)">
-                                <div class="podium-crown crown-silver">
-                                    <i class="fa-solid fa-crown"></i>
-                                </div>
-                                <div class="podium-avatar-wrap ring-silver">
-                                    <img id="podium-img-2" src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=256&q=80" alt="Aarav Sharma" class="podium-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                    <div class="podium-initials" id="podium-init-2" style="display:none;">AS</div>
-                                </div>
-                                <div class="podium-identity">
-                                    <span class="podium-name" id="podium-name-2">Aarav Sharma</span>
-                                    <span class="podium-company" id="podium-comp-2">Amazon</span>
-                                </div>
-                                <div class="podium-problems-pill pill-silver" id="podium-prob-2">1,840 Problems</div>
-                                <div class="podium-base base-2">
-                                    <span class="podium-number">2</span>
-                                </div>
-                            </div>
-
-                            <!-- Rank 1: Center (Elevated) -->
-                            <div class="podium-col rank-1-col" onclick="openAlumniDetailByRank(1)">
-                                <div class="podium-crown crown-gold">
-                                    <i class="fa-solid fa-crown"></i>
-                                </div>
-                                <div class="podium-avatar-wrap ring-gold">
-                                    <img id="podium-img-1" src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=256&q=80" alt="Priya Patel" class="podium-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                    <div class="podium-initials" id="podium-init-1" style="display:none;">PP</div>
-                                </div>
-                                <div class="podium-identity">
-                                    <span class="podium-name" id="podium-name-1">Priya Patel</span>
-                                    <span class="podium-company" id="podium-comp-1">Google</span>
-                                </div>
-                                <div class="podium-problems-pill pill-gold" id="podium-prob-1">2,569 Problems</div>
-                                <div class="podium-base base-1">
-                                    <div class="wreath-graphic">
-                                        <svg viewBox="0 0 100 100" class="laurel-svg" aria-hidden="true">
-                                            <path d="M 50 15 C 32 15 20 32 20 55 C 20 72 32 85 50 85 C 68 85 80 72 80 55 C 80 32 68 15 50 15" fill="none" stroke="#FDE68A" stroke-width="4" stroke-dasharray="4 6" opacity="0.6"/>
-                                            <circle cx="28" cy="40" r="3" fill="#FDE68A"/>
-                                            <circle cx="24" cy="55" r="3.5" fill="#FDE68A"/>
-                                            <circle cx="28" cy="70" r="3" fill="#FDE68A"/>
-                                            <circle cx="72" cy="40" r="3" fill="#FDE68A"/>
-                                            <circle cx="76" cy="55" r="3.5" fill="#FDE68A"/>
-                                            <circle cx="72" cy="70" r="3" fill="#FDE68A"/>
-                                        </svg>
-                                        <span class="podium-number">1</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Rank 3: Right -->
-                            <div class="podium-col rank-3-col" onclick="openAlumniDetailByRank(3)">
-                                <div class="podium-crown crown-bronze">
-                                    <i class="fa-solid fa-crown"></i>
-                                </div>
-                                <div class="podium-avatar-wrap ring-bronze">
-                                    <img id="podium-img-3" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80" alt="Sneha Kulkarni" class="podium-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                                    <div class="podium-initials" id="podium-init-3" style="display:none;">SK</div>
-                                </div>
-                                <div class="podium-identity">
-                                    <span class="podium-name" id="podium-name-3">Sneha Kulkarni</span>
-                                    <span class="podium-company" id="podium-comp-3">Microsoft</span>
-                                </div>
-                                <div class="podium-problems-pill pill-bronze" id="podium-prob-3">1,620 Problems</div>
-                                <div class="podium-base base-3">
-                                    <span class="podium-number">3</span>
-                                </div>
-                            </div>
-
-                        </div>
-                    </div>
-
-                    <!-- Right: Total Alumni Stat Card & Background Trophy Art -->
-                    <div class="ahh-right">
-                        <div class="total-alumni-card">
-                            <div class="tac-icon">
-                                <i class="fa-solid fa-users"></i>
-                            </div>
-                            <div class="tac-content">
-                                <span class="tac-label">Total Alumni</span>
-                                <div class="tac-value" id="total-alumni-count">200+</div>
-                                <span class="tac-sub">Active on Platform</span>
-                            </div>
-                        </div>
-
-                        <!-- Trophy Graphic Illustration in Background -->
-                        <div class="hero-trophy-watermark" aria-hidden="true">
-                            <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M70 40H130V95C130 111.569 116.569 125 100 125C83.4315 125 70 111.569 70 95V40Z" fill="url(#trophyGrad)" stroke="#93C5FD" stroke-width="3"/>
-                                <path d="M70 55H50C41.7157 55 35 61.7157 35 70C35 78.2843 41.7157 85 50 85H70" stroke="#93C5FD" stroke-width="3" stroke-linecap="round"/>
-                                <path d="M130 55H150C158.284 55 165 61.7157 165 70C165 78.2843 158.284 85 150 85H130" stroke="#93C5FD" stroke-width="3" stroke-linecap="round"/>
-                                <path d="M100 125V150M80 150H120" stroke="#93C5FD" stroke-width="4" stroke-linecap="round"/>
-                                <defs>
-                                    <linearGradient id="trophyGrad" x1="100" y1="40" x2="100" y2="125" gradientUnits="userSpaceOnUse">
-                                        <stop stop-color="#DBEAFE" stop-opacity="0.8"/>
-                                        <stop stop-color="#BFDBFE" stop-opacity="0.4"/>
-                                    </linearGradient>
-                                </defs>
-                            </svg>
-                        </div>
-                    </div>
-
-                </div>
-
-                <!-- 2. MAIN LEADERBOARD CARD -->
-                <div class="alumni-leaderboard-card">
-                    
-                    <!-- Filters & Search Toolbar -->
-                    <div class="alumni-toolbar">
-                        <!-- Left: Metric Tabs -->
-                        <div class="alumni-filter-tabs" role="tablist">
-                            <button type="button" class="alumni-tab-btn active" id="tab-experience" onclick="switchAlumniMetric('experience')">
-                                <i class="fa-solid fa-users"></i> <span>Experience</span>
-                            </button>
-                            <button type="button" class="alumni-tab-btn" id="tab-badges" onclick="switchAlumniMetric('badges')">
-                                <i class="fa-solid fa-shield-halved"></i> <span>Badges</span>
-                            </button>
-                            <button type="button" class="alumni-tab-btn" id="tab-problems" onclick="switchAlumniMetric('problems')">
-                                <i class="fa-regular fa-file-lines"></i> <span>Problems Solved</span>
-                            </button>
-                            <button type="button" class="alumni-tab-btn" id="tab-achievements" onclick="switchAlumniMetric('achievements')">
-                                <i class="fa-regular fa-star"></i> <span>Achievements</span>
-                            </button>
-                        </div>
-
-                        <!-- Right: Search & Time Filter -->
-                        <div class="alumni-toolbar-right">
-                            <div class="alumni-search-input-wrap">
-                                <i class="fa-solid fa-magnifying-glass"></i>
-                                <input type="text" id="alumni-search-input" placeholder="Search by name, company, role..." oninput="debounceAlumniSearch()">
-                            </div>
-                            <div class="alumni-time-select-wrap">
-                                <i class="fa-regular fa-calendar"></i>
-                                <select id="alumni-time-filter" onchange="filterAlumniTimeRange(this.value)">
-                                    <option value="all">All Time</option>
-                                    <option value="year">This Year</option>
-                                    <option value="month">This Month</option>
-                                    <option value="top_packages">Top CTC Packages</option>
-                                </select>
-                                <i class="fa-solid fa-chevron-down select-chevron"></i>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Responsive Leaderboard Table -->
-                    <div class="alumni-table-container">
-                        <table class="alumni-table">
-                            <thead>
-                                <tr>
-                                    <th style="width: 50px; text-align: center;">#</th>
-                                    <th>Alumni</th>
-                                    <th>Experience</th>
-                                    <th>Badges</th>
-                                    <th>Problems Solved</th>
-                                    <th>Achievements</th>
-                                    <th style="text-align: right; width: 140px;">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="alumni-feed-container">
-                                <!-- Populated dynamically by renderAlumniExperiences() in alumni_hub.js -->
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <!-- Pagination -->
-                    <div class="alumni-pagination" id="alumni-pagination-container">
-                        <!-- Populated by renderPagination() in alumni_hub.js -->
-                    </div>
-
-                </div>
-
-            </div>
-        </section>
-
 
         <!-- ========================================== -->
         <!-- SECTION 4: MOCK - TEST (ADAPTIVE SKILL)    -->
@@ -1913,94 +1698,358 @@
                 </div>
             </div>
 
-            <!-- MAIN CONFIGURATION CARD -->
+            <!-- MAIN MOCK TEST CARD (Interactive Step-by-Step Filter Wizard) -->
             <div id="mocktest-config-wrapper" class="mocktest-main-card">
-                <div class="m-card-header">
-                    <div class="m-header-left">
-                        <div class="m-header-icon"><i class="fa-solid fa-sliders"></i></div>
-                        <div>
-                            <h3 class="m-header-title">Test Configuration</h3>
-                            <p class="m-header-sub">Customize your mock test or let AI analyze your resume and create the perfect test for you.</p>
+                
+                <!-- 1. START OVERVIEW VIEW (Initial state: user clicks Start Test to initiate filter wizard) -->
+                <div id="mocktest-start-view" class="m-start-overview">
+                    <div class="m-card-header" style="border-bottom: none; padding-bottom: 1rem; margin-bottom: 1.5rem;">
+                        <div class="m-header-left">
+                            <div class="m-header-icon"><i class="fa-solid fa-bolt"></i></div>
+                            <div>
+                                <h3 class="m-header-title">Adaptive Placement Mock Assessment</h3>
+                                <p class="m-header-sub">Simulate a live, proctored campus placement technical assessment tailored to your resume.</p>
+                            </div>
+                        </div>
+                        <div class="m-header-right">
+                            <i class="fa-solid fa-sparkles"></i>
+                            <div>
+                                <strong>AI Adaptive Engine</strong>
+                                <span>Benchmarked against 45+ hiring tech companies</span>
+                            </div>
                         </div>
                     </div>
-                    <div class="m-header-right">
-                        <i class="fa-solid fa-sparkles"></i>
-                        <div>
-                            <strong>Powered by AI</strong>
-                            <span>Questions tailored to your resume skills & latest industry patterns</span>
+
+                    <!-- Highlight Badges -->
+                    <div class="m-launch-highlights">
+                        <div class="m-launch-badge">
+                            <div class="mlb-icon"><i class="fa-solid fa-crosshairs text-primary"></i></div>
+                            <div class="mlb-text">
+                                <strong>Skill-Tailored</strong>
+                                <span>Questions match your resume stack</span>
+                            </div>
+                        </div>
+                        <div class="m-launch-badge">
+                            <div class="mlb-icon"><i class="fa-solid fa-stopwatch text-amber"></i></div>
+                            <div class="mlb-text">
+                                <strong>Strict 1 Min / Q</strong>
+                                <span>Timed proctored exam conditions</span>
+                            </div>
+                        </div>
+                        <div class="m-launch-badge">
+                            <div class="mlb-icon"><i class="fa-solid fa-chart-line text-emerald"></i></div>
+                            <div class="mlb-text">
+                                <strong>Adaptive Difficulty</strong>
+                                <span>Dynamically scales with your performance</span>
+                            </div>
+                        </div>
+                        <div class="m-launch-badge">
+                            <div class="mlb-icon"><i class="fa-solid fa-shield-halved text-purple"></i></div>
+                            <div class="mlb-text">
+                                <strong>Audit Verified</strong>
+                                <span>Unlocks official Placement Audit PDF</span>
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                <div class="m-config-grid">
-                    <!-- LEFT COLUMN -->
-                    <div class="m-config-left">
-                        <!-- STEP 1 -->
-                        <div class="m-step-group">
-                            <div class="m-step-header">
-                                <span class="m-step-number">1</span>
-                                <div>
-                                    <h4>Target Skills / Technologies</h4>
-                                    <p>Skills matched between your resume and companies in the database (Strict Placement Rule)</p>
-                                </div>
-                            </div>
-                            <div class="m-step-content" id="mocktest-tags-container">
-                                <!-- Tags injected by JS -->
-                            </div>
-                            <!-- JS Will inject Add Custom Skill button here if needed -->
+                    <!-- Verification status notice -->
+                    <div class="m-launch-status-bar">
+                        <div class="m-launch-status-left">
+                            <span class="m-verified-dot"><i class="fa-solid fa-check"></i></span>
+                            <span id="mocktest-skills-count-text">Ready for Assessment</span>
                         </div>
-
-
+                        <span class="m-launch-status-sub">Strict Rule: Technical questions are generated strictly from your analyzed resume.</span>
                     </div>
 
-                    <!-- RIGHT COLUMN -->
-                    <div class="m-config-right">
-                        <!-- STEP 2 -->
-                        <div class="m-step-group">
-                            <div class="m-step-header">
-                                <span class="m-step-number">2</span>
-                                <div>
-                                    <h4>Test Settings</h4>
-                                    <p>Configure your mock test parameters</p>
-                                </div>
-                            </div>
-                            <div class="m-step-content m-settings-list">
-                                <div class="m-setting-item">
-                                    <label><i class="fa-solid fa-list-ol"></i> Number of Questions</label>
-                                    <select id="mocktest-count-select" class="form-select m-select">
-                                        <option value="10">10 Questions (Quick 10-Minute Assessment)</option>
-                                        <option value="12" selected>12 Questions (Standard 12-Minute Mock)</option>
-                                        <option value="15">15 Questions (Full Comprehensive Mock)</option>
-                                    </select>
-                                </div>
-                                <div class="m-setting-item">
-                                    <label><i class="fa-solid fa-gauge-high"></i> Difficulty Level</label>
-                                    <select id="mocktest-difficulty-select" class="form-select m-select">
-                                        <option value="all" selected>Adaptive / Mixed (All Levels)</option>
-                                        <option value="Easy">Foundation / Easy</option>
-                                        <option value="Medium">Interview Standard (Medium)</option>
-                                        <option value="Hard">Advanced / High Bar (Hard)</option>
-                                    </select>
-                                </div>
-                                <div class="m-setting-item">
-                                    <label><i class="fa-solid fa-briefcase"></i> Target Career Track</label>
-                                    <select id="mocktest-role-select" class="form-select m-select">
-                                        <option value="Software Engineer" selected>Software Development Engineer (SDE)</option>
-                                        <option value="Full Stack Developer">Full Stack Web Developer</option>
-                                        <option value="Backend Developer">Backend Engineer (Python / Java / Node)</option>
-                                        <option value="AI / ML Engineer">AI / ML & Data Science</option>
-                                        <option value="Cloud & DevOps">Cloud & DevOps Engineer</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- CTA -->
-                        <button class="m-btn-start" id="btn-start-mocktest" onclick="generateAndStartMockTest()">
-                            <i class="fa-solid fa-play"></i> Start Mock Test (10-15 Questions) <i class="fa-solid fa-arrow-right" style="margin-left: auto;"></i>
+                    <!-- Primary Start Button -->
+                    <div class="m-launch-action-wrap">
+                        <button type="button" class="m-btn-start m-btn-launch" id="btn-start-mocktest-flow" onclick="startMockTestFilterWizard()">
+                            <i class="fa-solid fa-play"></i>
+                            <span>Start Test</span>
+                            <i class="fa-solid fa-arrow-right" style="margin-left: auto;"></i>
                         </button>
                     </div>
                 </div>
+
+                <!-- 2. STEP-BY-STEP FILTER WIZARD VIEW (Shown after clicking Start Test) -->
+                <div id="mocktest-wizard-view" class="m-wizard-container" style="display: none;">
+                    
+                    <!-- Wizard Header & Cancel button -->
+                    <div class="wizard-header">
+                        <div class="wizard-header-title-wrap">
+                            <button type="button" class="wizard-back-btn" onclick="cancelMockTestWizard()" title="Back to Overview">
+                                <i class="fa-solid fa-arrow-left"></i> <span>Cancel</span>
+                            </button>
+                            <div class="wizard-header-text">
+                                <h3 class="wizard-title">Configure Assessment Filters</h3>
+                                <p class="wizard-sub">Answer 4 quick configuration steps to generate your personalized test</p>
+                            </div>
+                        </div>
+                        <div class="wizard-step-counter">
+                            Step <span id="wizard-current-step-num">1</span> of 4
+                        </div>
+                    </div>
+
+                    <!-- Wizard Progress Tracker Bar -->
+                    <div class="wizard-progress-track">
+                        <div class="wizard-progress-fill" id="wizard-progress-bar" style="width: 25%;"></div>
+                    </div>
+
+                    <!-- Steps Pills Indicator -->
+                    <div class="wizard-step-pills">
+                        <div class="wizard-step-pill active" id="wizard-pill-1" onclick="goToWizardStep(1)">
+                            <span class="pill-number">1</span>
+                            <span class="pill-label">Career Track</span>
+                        </div>
+                        <div class="wizard-step-pill" id="wizard-pill-2" onclick="goToWizardStep(2)">
+                            <span class="pill-number">2</span>
+                            <span class="pill-label">Target Skills</span>
+                        </div>
+                        <div class="wizard-step-pill" id="wizard-pill-3" onclick="goToWizardStep(3)">
+                            <span class="pill-number">3</span>
+                            <span class="pill-label">Difficulty</span>
+                        </div>
+                        <div class="wizard-step-pill" id="wizard-pill-4" onclick="goToWizardStep(4)">
+                            <span class="pill-number">4</span>
+                            <span class="pill-label">Test Length</span>
+                        </div>
+                    </div>
+
+                    <!-- Hidden sync selects (preserves full backward compatibility) -->
+                    <div style="display: none;">
+                        <select id="mocktest-role-select">
+                            <option value="Software Engineer" selected>Software Development Engineer (SDE)</option>
+                            <option value="Full Stack Developer">Full Stack Web Developer</option>
+                            <option value="Backend Developer">Backend Engineer (Python / Java / Node)</option>
+                            <option value="AI / ML Engineer">AI / ML & Data Science</option>
+                            <option value="Cloud & DevOps">Cloud & DevOps Engineer</option>
+                        </select>
+                        <select id="mocktest-difficulty-select">
+                            <option value="all" selected>Adaptive / Mixed (All Levels)</option>
+                            <option value="Easy">Foundation / Easy</option>
+                            <option value="Medium">Interview Standard (Medium)</option>
+                            <option value="Hard">Advanced / High Bar (Hard)</option>
+                        </select>
+                        <select id="mocktest-count-select">
+                            <option value="10">10 Questions (Quick 10-Minute Assessment)</option>
+                            <option value="12" selected>12 Questions (Standard 12-Minute Mock)</option>
+                            <option value="15">15 Questions (Full Comprehensive Mock)</option>
+                        </select>
+                    </div>
+
+                    <!-- STEP 1: CAREER TRACK -->
+                    <div class="wizard-step-content" id="mock-step-1">
+                        <div class="wizard-step-header">
+                            <div class="wsh-badge"><i class="fa-solid fa-briefcase"></i> Step 1 of 4</div>
+                            <h4>Select Your Target Career Track</h4>
+                            <p>Choose the core technical role you are preparing to interview for.</p>
+                        </div>
+                        <div class="wizard-cards-grid">
+                            <div class="wizard-card-option selected" data-value="Software Engineer" onclick="selectWizardRole('Software Engineer', this)">
+                                <div class="wco-radio"><i class="fa-solid fa-circle-check"></i></div>
+                                <div class="wco-icon blue"><i class="fa-solid fa-code"></i></div>
+                                <div class="wco-info">
+                                    <h5>Software Development Engineer (SDE)</h5>
+                                    <p>Data Structures, Algorithms, Problem Solving & Core Computer Science</p>
+                                </div>
+                            </div>
+                            <div class="wizard-card-option" data-value="Full Stack Developer" onclick="selectWizardRole('Full Stack Developer', this)">
+                                <div class="wco-radio"><i class="fa-regular fa-circle"></i></div>
+                                <div class="wco-icon purple"><i class="fa-solid fa-layer-group"></i></div>
+                                <div class="wco-info">
+                                    <h5>Full Stack Web Developer</h5>
+                                    <p>Frontend Engineering, Backend APIs, Databases & Web System Architecture</p>
+                                </div>
+                            </div>
+                            <div class="wizard-card-option" data-value="Backend Developer" onclick="selectWizardRole('Backend Developer', this)">
+                                <div class="wco-radio"><i class="fa-regular fa-circle"></i></div>
+                                <div class="wco-icon green"><i class="fa-solid fa-server"></i></div>
+                                <div class="wco-info">
+                                    <h5>Backend Engineer</h5>
+                                    <p>Python / Java / Node.js, REST & GraphQL APIs, Scalability & SQL</p>
+                                </div>
+                            </div>
+                            <div class="wizard-card-option" data-value="AI / ML Engineer" onclick="selectWizardRole('AI / ML Engineer', this)">
+                                <div class="wco-radio"><i class="fa-regular fa-circle"></i></div>
+                                <div class="wco-icon amber"><i class="fa-solid fa-brain"></i></div>
+                                <div class="wco-info">
+                                    <h5>AI / ML & Data Science</h5>
+                                    <p>Machine Learning, Deep Learning, Statistical Analysis & Python Libraries</p>
+                                </div>
+                            </div>
+                            <div class="wizard-card-option" data-value="Cloud & DevOps" onclick="selectWizardRole('Cloud & DevOps', this)">
+                                <div class="wco-radio"><i class="fa-regular fa-circle"></i></div>
+                                <div class="wco-icon cyan"><i class="fa-solid fa-cloud"></i></div>
+                                <div class="wco-info">
+                                    <h5>Cloud & DevOps Engineer</h5>
+                                    <p>Cloud Architecture (AWS/GCP), Docker/Kubernetes, CI/CD & Linux</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="wizard-actions">
+                            <div></div>
+                            <button type="button" class="btn btn-primary btn-wizard-next" onclick="goToWizardStep(2)">
+                                <span>Continue to Skills</span> <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 2: TARGET SKILLS -->
+                    <div class="wizard-step-content" id="mock-step-2" style="display: none;">
+                        <div class="wizard-step-header">
+                            <div class="wsh-badge"><i class="fa-solid fa-microchip"></i> Step 2 of 4</div>
+                            <h4>Confirm Skills to be Tested</h4>
+                            <p>Skills extracted directly from your resume and verified against 45+ benchmark tech companies.</p>
+                        </div>
+                        <div class="wizard-skills-toolbar">
+                            <span class="wst-label"><i class="fa-solid fa-tags"></i> Selected Skills for Assessment:</span>
+                            <div class="wst-actions">
+                                <button type="button" class="btn-text-action" onclick="selectAllWizardSkills()"><i class="fa-solid fa-check-double"></i> Select All</button>
+                                <button type="button" class="btn-text-action" onclick="clearAllWizardSkills()"><i class="fa-solid fa-xmark"></i> Clear</button>
+                            </div>
+                        </div>
+                        <div class="wizard-skills-box" id="mocktest-tags-container">
+                            <!-- Injected by JS -->
+                        </div>
+                        <div class="wizard-actions">
+                            <button type="button" class="btn btn-outline" onclick="goToWizardStep(1)">
+                                <i class="fa-solid fa-arrow-left"></i> <span>Back</span>
+                            </button>
+                            <button type="button" class="btn btn-primary btn-wizard-next" onclick="goToWizardStep(3)">
+                                <span>Continue to Difficulty</span> <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 3: DIFFICULTY LEVEL -->
+                    <div class="wizard-step-content" id="mock-step-3" style="display: none;">
+                        <div class="wizard-step-header">
+                            <div class="wsh-badge"><i class="fa-solid fa-gauge-high"></i> Step 3 of 4</div>
+                            <h4>Select Difficulty Level</h4>
+                            <p>Choose the level of questions matching your preparation stage and target hiring bar.</p>
+                        </div>
+                        <div class="wizard-cards-grid">
+                            <div class="wizard-card-option selected" data-value="all" onclick="selectWizardDifficulty('all', this)">
+                                <div class="wco-radio"><i class="fa-solid fa-circle-check"></i></div>
+                                <div class="wco-icon blue"><i class="fa-solid fa-bolt"></i></div>
+                                <div class="wco-info">
+                                    <div class="wco-title-row">
+                                        <h5>Adaptive / Mixed (All Levels)</h5>
+                                        <span class="wco-badge-rec">Recommended</span>
+                                    </div>
+                                    <p>Dynamically scales difficulty from Easy to Hard based on your answering performance.</p>
+                                </div>
+                            </div>
+                            <div class="wizard-card-option" data-value="Easy" onclick="selectWizardDifficulty('Easy', this)">
+                                <div class="wco-radio"><i class="fa-regular fa-circle"></i></div>
+                                <div class="wco-icon green"><i class="fa-solid fa-seedling"></i></div>
+                                <div class="wco-info">
+                                    <h5>Foundation / Easy</h5>
+                                    <p>Fundamental syntax, core concepts, basic data structures and foundational algorithms.</p>
+                                </div>
+                            </div>
+                            <div class="wizard-card-option" data-value="Medium" onclick="selectWizardDifficulty('Medium', this)">
+                                <div class="wco-radio"><i class="fa-regular fa-circle"></i></div>
+                                <div class="wco-icon amber"><i class="fa-solid fa-briefcase"></i></div>
+                                <div class="wco-info">
+                                    <h5>Interview Standard (Medium)</h5>
+                                    <p>Representative placement questions asked in on-campus technical screening rounds.</p>
+                                </div>
+                            </div>
+                            <div class="wizard-card-option" data-value="Hard" onclick="selectWizardDifficulty('Hard', this)">
+                                <div class="wco-radio"><i class="fa-regular fa-circle"></i></div>
+                                <div class="wco-icon purple"><i class="fa-solid fa-fire"></i></div>
+                                <div class="wco-info">
+                                    <h5>Advanced / High Bar (Hard)</h5>
+                                    <p>High-complexity questions with tricky edge cases, deep algorithmic efficiency and optimization.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="wizard-actions">
+                            <button type="button" class="btn btn-outline" onclick="goToWizardStep(2)">
+                                <i class="fa-solid fa-arrow-left"></i> <span>Back</span>
+                            </button>
+                            <button type="button" class="btn btn-primary btn-wizard-next" onclick="goToWizardStep(4)">
+                                <span>Continue to Length</span> <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- STEP 4: QUESTION COUNT & TIME -->
+                    <div class="wizard-step-content" id="mock-step-4" style="display: none;">
+                        <div class="wizard-step-header">
+                            <div class="wsh-badge"><i class="fa-solid fa-stopwatch"></i> Step 4 of 4</div>
+                            <h4>Test Length & Duration</h4>
+                            <p>Choose the duration and question volume. Each question carries a strict 1-minute countdown.</p>
+                        </div>
+                        <div class="wizard-cards-grid">
+                            <div class="wizard-card-option" data-value="10" onclick="selectWizardCount(10, this)">
+                                <div class="wco-radio"><i class="fa-regular fa-circle"></i></div>
+                                <div class="wco-icon green"><i class="fa-solid fa-clock"></i></div>
+                                <div class="wco-info">
+                                    <h5>10 Questions &bull; 10 Minutes</h5>
+                                    <p>Quick rapid-fire assessment for swift skill verification.</p>
+                                </div>
+                            </div>
+                            <div class="wizard-card-option selected" data-value="12" onclick="selectWizardCount(12, this)">
+                                <div class="wco-radio"><i class="fa-solid fa-circle-check"></i></div>
+                                <div class="wco-icon blue"><i class="fa-solid fa-award"></i></div>
+                                <div class="wco-info">
+                                    <div class="wco-title-row">
+                                        <h5>12 Questions &bull; 12 Minutes</h5>
+                                        <span class="wco-badge-rec">Placement Standard</span>
+                                    </div>
+                                    <p>Official Institutional Benchmark assessment required to unlock Placement Audit Report PDF.</p>
+                                </div>
+                            </div>
+                            <div class="wizard-card-option" data-value="15" onclick="selectWizardCount(15, this)">
+                                <div class="wco-radio"><i class="fa-regular fa-circle"></i></div>
+                                <div class="wco-icon purple"><i class="fa-solid fa-medal"></i></div>
+                                <div class="wco-info">
+                                    <h5>15 Questions &bull; 15 Minutes</h5>
+                                    <p>Comprehensive in-depth technical mock examination covering multiple skill domains.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Summary Recap of All Chosen Filters -->
+                        <div class="wizard-summary-recap">
+                            <div class="wsr-header">
+                                <i class="fa-solid fa-sliders"></i>
+                                <span>Assessment Configuration Summary</span>
+                            </div>
+                            <div class="wsr-grid">
+                                <div class="wsr-item">
+                                    <span class="wsr-label">Target Role</span>
+                                    <strong class="wsr-val" id="wsr-role-val">Software Development Engineer</strong>
+                                </div>
+                                <div class="wsr-item">
+                                    <span class="wsr-label">Verified Skills</span>
+                                    <strong class="wsr-val" id="wsr-skills-val">-- Skills</strong>
+                                </div>
+                                <div class="wsr-item">
+                                    <span class="wsr-label">Difficulty</span>
+                                    <strong class="wsr-val" id="wsr-diff-val">Adaptive / Mixed</strong>
+                                </div>
+                                <div class="wsr-item">
+                                    <span class="wsr-label">Assessment</span>
+                                    <strong class="wsr-val" id="wsr-count-val">12 Questions &bull; 12 Mins</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="wizard-actions">
+                            <button type="button" class="btn btn-outline" onclick="goToWizardStep(3)">
+                                <i class="fa-solid fa-arrow-left"></i> <span>Back</span>
+                            </button>
+                            <button type="button" class="btn btn-success btn-lg btn-wizard-finish" id="btn-finish-wizard-start-test" onclick="finishFilterWizardAndStartTest()">
+                                <i class="fa-solid fa-bolt"></i> <span>Start Test Now</span> <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
             </div>
 
             <!-- BOTTOM FEATURE CARDS -->
@@ -2114,48 +2163,6 @@
 
 
 
-    <!-- ========================================== -->
-    <!-- ALUMNI STORY FULLSCREEN DETAIL MODAL       -->
-    <!-- ========================================== -->
-    <div id="alumni-detail-modal" class="modal-backdrop" onclick="closeAlumniDetailModal(event)">
-        <div class="modal-card alumni-detail-modal-card" onclick="event.stopPropagation()">
-            <div class="modal-header alumni-detail-modal-header">
-                <div class="alumni-modal-header-profile">
-                    <div class="alumni-modal-avatar" id="alumni-detail-avatar">AP</div>
-                    <div>
-                        <div class="alumni-modal-name-row">
-                            <h2 id="alumni-detail-name">Aarav Patel</h2>
-                            <span class="badge badge-success" id="alumni-detail-status">Selected</span>
-                        </div>
-                        <p class="text-muted mb-0" id="alumni-detail-subtitle" style="font-size:0.88rem;">Batch of 2022 • On-Campus Placement</p>
-                    </div>
-                </div>
-                <button type="button" class="modal-close alumni-modal-close-btn" onclick="closeAlumniDetailModal()" aria-label="Close modal">&times;</button>
-            </div>
-
-            <div class="modal-body alumni-detail-modal-body" id="alumni-detail-body">
-                <!-- Dynamically populated by alumni_hub.js -->
-            </div>
-
-            <div class="modal-footer alumni-detail-modal-footer">
-                <button type="button" class="btn btn-outline alumni-modal-back-btn" onclick="closeAlumniDetailModal()">
-                    <i class="fa-solid fa-arrow-left"></i> <span>Back to Grid</span>
-                </button>
-                <div class="alumni-detail-footer-actions">
-                    <button class="upvote-btn alumni-detail-upvote-action" id="alumni-detail-upvote-btn" type="button">
-                        <i class="fa-solid fa-heart"></i> <span id="alumni-detail-upvote-count" class="upvote-count">0</span> <span>Helpful</span>
-                    </button>
-                    <a href="https://www.linkedin.com" target="_blank" rel="noopener noreferrer" class="btn btn-linkedin-action" id="alumni-detail-linkedin-btn" title="Open LinkedIn Profile">
-                        <i class="fa-brands fa-linkedin"></i> <span>LinkedIn</span>
-                    </a>
-                    <button class="btn btn-primary btn-gmail-action" id="alumni-detail-gmail-btn" type="button">
-                        <i class="fa-brands fa-google"></i> <span>Contact Senior via Gmail</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <!-- Footer -->
     <footer class="footer">
         <div class="footer-container">
@@ -2237,17 +2244,11 @@
                         </ul>
                     </div>
 
-                    <!-- Column 2: Community -->
+                    <!-- Column 2: Practice -->
                     <div class="footer-nav-col">
-                        <h4 class="footer-nav-heading">Community</h4>
+                        <h4 class="footer-nav-heading">Practice</h4>
                         <div class="footer-heading-bar bar-purple"></div>
                         <ul class="footer-nav-list">
-                            <li>
-                                <a href="#alumni" onclick="navigateTo('alumni')" class="footer-nav-link">
-                                    <i class="fa-solid fa-users footer-nav-icon"></i>
-                                    <span>Alumni Hub</span>
-                                </a>
-                            </li>
                             <li>
                                 <a href="#prep" onclick="navigateTo('prep')" class="footer-nav-link">
                                     <i class="fa-regular fa-rectangle-list footer-nav-icon"></i>
@@ -2272,11 +2273,6 @@
                                 {% if user %}
                                     {% if user.type == 'admin' %}
                                     <a href="/api/admin/logout" class="footer-nav-link">
-                                        <i class="fa-solid fa-arrow-right-from-bracket footer-nav-icon"></i>
-                                        <span>Logout</span>
-                                    </a>
-                                    {% elif user.type == 'alumni' %}
-                                    <a href="/api/alumni/logout" class="footer-nav-link">
                                         <i class="fa-solid fa-arrow-right-from-bracket footer-nav-icon"></i>
                                         <span>Logout</span>
                                     </a>
@@ -2337,7 +2333,6 @@
     <script src="/static/js/resume_analyzer.js"></script>
     <script src="/static/js/mock_test.js"></script>
     <script src="/static/js/placement_prep.js?v=20261021_v6"></script>
-    <script src="/static/js/alumni_hub.js?v=20261021_v6"></script>
 
     <!-- CREDENTIAL MODAL (Official Welcome Email Format) -->
     <div id="credential-modal" class="modal-backdrop" onclick="closeCredentialModal(event)">
@@ -2918,100 +2913,6 @@
             }
         });
     </script>
-
-
-    <!-- ALUMNI CHALLENGE TEST MODAL (Exclusively in Alumni Hub) -->
-    <div id="alumni-challenge-test-modal" class="modal-backdrop" style="display: none;" onclick="closeAlumniChallengeModal(event)">
-        <div class="modal-card alumni-test-modal-card" style="max-width: 780px; width: 92%; max-height: 90vh; overflow-y: auto;" onclick="event.stopPropagation()">
-            <div class="modal-header alumni-test-modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #E2E8F0; padding: 1.25rem 1.5rem;">
-                <div class="alumni-test-header-left">
-                    <div style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 700; color: #2563EB; background: #EFF6FF; padding: 0.25rem 0.6rem; border-radius: 999px; margin-bottom: 0.25rem;">
-                        <i class="fa-solid fa-trophy"></i> Alumni Benchmark Test
-                    </div>
-                    <h3 id="alumni-test-modal-title" style="margin: 0.25rem 0 0 0; font-size: 1.25rem; font-weight: 700; color: var(--text-primary);">Aarav Sharma's Challenge Test</h3>
-                    <div id="alumni-test-modal-subtitle" style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.2rem;">
-                        Amazon SDE-1 &bull; ₹28.5 LPA Package &bull; Benchmark: 100%
-                    </div>
-                </div>
-                <button type="button" class="modal-close" onclick="closeAlumniChallengeModal()" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #64748B;">&times;</button>
-            </div>
-            
-            <div class="modal-body alumni-test-modal-body" id="alumni-test-modal-body" style="padding: 1.5rem;">
-                <!-- Idle State / Ready Prompt -->
-                <div id="alumni-test-idle" style="text-align: center; padding: 2.5rem 1.5rem;">
-                    <div style="width: 64px; height: 64px; border-radius: 50%; background: rgba(59,130,246,0.1); color: #2563EB; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; margin: 0 auto 1.25rem;">
-                        <i class="fa-solid fa-bolt"></i>
-                    </div>
-                    <h4 id="alumni-test-idle-headline" style="font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem;">Ready to solve their exact test?</h4>
-                    <p id="alumni-test-idle-desc" style="max-width: 500px; margin: 0 auto 1.5rem; color: var(--text-secondary); font-size: 0.92rem; line-height: 1.5;">
-                        This test contains placement questions tailored to the company domain, difficulty, and interview rounds cleared by this alumnus.
-                    </p>
-                    <div style="display: flex; justify-content: center; gap: 1rem;">
-                        <button type="button" class="btn btn-primary btn-lg" onclick="startAlumniActiveQuiz()">
-                            <i class="fa-solid fa-play"></i> Start Timed Test (10 Questions &bull; 10 Mins)
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Active Test State -->
-                <div id="alumni-test-active" style="display: none;">
-                    <div class="alumni-test-status-bar" style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: #F8FAFC; border-radius: 8px; margin-bottom: 1.25rem; border: 1px solid #E2E8F0;">
-                        <div>
-                            Question <strong id="alumni-test-cur-idx">1</strong> of <strong id="alumni-test-total-cnt">10</strong>
-                            <span class="badge badge-outline ml-2" id="alumni-test-topic-badge" style="margin-left: 0.5rem; font-size: 0.75rem;">DSA</span>
-                        </div>
-                        <div style="font-weight: 700; color: #EF4444; display: flex; align-items: center; gap: 0.35rem;">
-                            <i class="fa-regular fa-clock"></i> <span id="alumni-test-timer">10:00</span>
-                        </div>
-                    </div>
-
-                    <div style="font-size: 1.05rem; font-weight: 600; line-height: 1.5; margin-bottom: 1.25rem; color: var(--text-primary);" id="alumni-test-question-text">
-                        Loading question...
-                    </div>
-
-                    <div id="alumni-test-options-container" style="display: grid; gap: 0.75rem; margin-bottom: 1.5rem;"></div>
-
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #E2E8F0; padding-top: 1rem; flex-wrap: wrap; gap: 0.75rem;">
-                        <button type="button" class="btn btn-outline btn-sm" id="alumni-test-btn-prev" onclick="prevAlumniQuestion()" disabled>
-                            <i class="fa-solid fa-arrow-left"></i> Previous
-                        </button>
-                        <div id="alumni-test-indicators" style="display: flex; gap: 0.35rem; flex-wrap: wrap;"></div>
-                        <div style="display: flex; gap: 0.5rem;">
-                            <button type="button" class="btn btn-outline btn-sm" id="alumni-test-btn-next" onclick="nextAlumniQuestion()">
-                                Next <i class="fa-solid fa-arrow-right"></i>
-                            </button>
-                            <button type="button" class="btn btn-primary btn-sm" id="alumni-test-btn-submit" onclick="submitAlumniTest()" style="display: none;">
-                                <i class="fa-solid fa-check-double"></i> Submit Test
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Results State -->
-                <div id="alumni-test-results" style="display: none; padding: 1rem 0;">
-                    <div style="text-align: center; margin-bottom: 1.5rem;">
-                        <div style="width: 86px; height: 86px; border-radius: 50%; margin: 0 auto 1rem; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #EEF2FF; border: 3px solid #6366F1;">
-                            <span id="alumni-test-res-score" style="font-size: 1.6rem; font-weight: 800; color: #4F46E5;">0%</span>
-                            <span id="alumni-test-res-fraction" style="font-size: 0.75rem; color: #64748B;">0 / 10</span>
-                        </div>
-                        <h4 id="alumni-test-res-headline" style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.25rem;">Test Evaluated</h4>
-                        <div id="alumni-test-res-comparison" style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-secondary);"></div>
-                    </div>
-
-                    <div id="alumni-test-res-review" style="max-height: 280px; overflow-y: auto; padding-right: 0.5rem; border: 1px solid #E2E8F0; border-radius: 8px; padding: 0.75rem;"></div>
-
-                    <div style="margin-top: 1.5rem; display: flex; justify-content: center; gap: 0.75rem;">
-                        <button type="button" class="btn btn-outline" onclick="startAlumniActiveQuiz()">
-                            <i class="fa-solid fa-rotate-right"></i> Retake Test
-                        </button>
-                        <button type="button" class="btn btn-primary" onclick="closeAlumniChallengeModal()">
-                            <i class="fa-solid fa-check"></i> Back to Alumni Hub
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
 
 </body>
 </html>

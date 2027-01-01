@@ -194,46 +194,15 @@ const TOP_SCORERS = [
 // Placement Practice Initialization
 document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('top-scorers-grid')) {
-        fetchAndRenderLiveTopScorers();
+        renderTopScorerCards();
+        syncTopScorerDropdown();
     }
-    loadMainAlumniPracticeQuestions();
 });
-
-async function fetchAndRenderLiveTopScorers() {
-    try {
-        const res = await fetch('/api/alumni/experiences');
-        const data = await safeJsonFetch(res);
-        if (data.experiences && data.experiences.length > 0) {
-            // Update or enrich benchmark challenges with live DB data while preserving the curated priority order
-            data.experiences.forEach(exp => {
-                const existing = TOP_SCORERS.find(s => s.name.toLowerCase() === (exp.student_name || '').toLowerCase());
-                if (existing) {
-                    if (exp.role) {
-                        let cleanRole = exp.role;
-                        cleanRole = cleanRole.replace(/Software Development Engineer\s*\((SDE-?[1I])\)/i, '$1');
-                        cleanRole = cleanRole.replace(/Software Development Engineer/i, 'SDE');
-                        cleanRole = cleanRole.replace(/Senior Software Engineer/i, 'Senior Software Engineer');
-                        existing.designation = (cleanRole + ' at ' + (exp.company || '')).trim();
-                    }
-                    if (exp.company) existing.company = exp.company;
-                    if (exp.package_lpa) existing.ctc = `₹${parseFloat(exp.package_lpa).toFixed(2)} LPA`;
-                    if (exp.advice_to_juniors || exp.preparation_tips) {
-                        existing.goldenTip = exp.advice_to_juniors || exp.preparation_tips;
-                    }
-                }
-            });
-        }
-    } catch (e) {
-        console.log('Using default benchmark challenges:', e);
-    }
-    renderTopScorerCards();
-    syncTopScorerDropdown();
-}
 
 function syncTopScorerDropdown() {
     const select = document.getElementById('quiz-top-scorer-select');
     if (!select) return;
-    select.innerHTML = '<option value="">-- Choose an Alumni / Benchmark Challenge --</option>';
+    select.innerHTML = '<option value="">-- Choose a Benchmark Challenge --</option>';
     TOP_SCORERS.forEach(s => {
         const opt = document.createElement('option');
         opt.value = s.id;
@@ -418,7 +387,7 @@ async function startNewQuiz(presetScorer = null) {
         const totalCntEl = document.getElementById('quiz-total-count');
         if (totalCntEl) totalCntEl.innerText = quizQuestions.length;
 
-        // Hide alumni benchmark banner if present on practice page
+        // Hide benchmark banner if present on practice page
         const banner = document.getElementById('quiz-scorer-banner');
         if (banner) banner.style.display = 'none';
 
@@ -658,188 +627,4 @@ function renderQuizResults(data) {
     });
 
     resultsWrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-/* ==========================================================================
-   ALUMNI CONTRIBUTED PRACTICE TEST QUESTIONS SECTION (PRACTICE PAGE)
-   ========================================================================== */
-let mainAlumniQuestionsData = [];
-let mainPrepAnsweredCount = 0;
-let mainPrepCorrectCount = 0;
-
-async function loadMainAlumniPracticeQuestions() {
-    const skill = document.getElementById('main-prep-filter-skill')?.value || 'all';
-    const company = document.getElementById('main-prep-filter-company')?.value || 'all';
-    const difficulty = document.getElementById('main-prep-filter-difficulty')?.value || 'all';
-    const alumni = document.getElementById('main-prep-filter-alumni')?.value || 'all';
-
-    const container = document.getElementById('main-alumni-questions-list');
-    if (!container) return;
-
-    container.innerHTML = '<div class="text-center p-4 text-muted"><div class="spinner"></div> Loading placement questions contributed by alumni mentors...</div>';
-
-    try {
-        const params = new URLSearchParams({ subject: skill, company: company, difficulty: difficulty, alumni: alumni, limit: 25 });
-        const res = await fetch(`/api/student/alumni-questions?${params.toString()}`);
-        const data = await safeJsonFetch(res);
-
-        if (data.alumni_list && data.alumni_list.length > 0) {
-            updateMainAlumniFilterOptions(data.alumni_list);
-        }
-
-        if (!data.success || !data.questions || data.questions.length === 0) {
-            container.innerHTML = `
-                <div class="text-center p-5 text-muted">
-                    <i class="fa-solid fa-folder-open fa-2x mb-2 text-muted"></i>
-                    <p style="font-weight:600;">No alumni-contributed questions found for the selected filter criteria.</p>
-                    <button class="btn btn-outline btn-sm mt-2" onclick="resetMainAlumniPracticeFilters()">
-                        <i class="fa-solid fa-rotate-left"></i> Reset Filters
-                    </button>
-                </div>
-            `;
-            if (document.getElementById('main-prep-q-total')) document.getElementById('main-prep-q-total').textContent = '0';
-            return;
-        }
-
-        mainAlumniQuestionsData = data.questions;
-        if (document.getElementById('main-prep-q-total')) document.getElementById('main-prep-q-total').textContent = mainAlumniQuestionsData.length;
-        renderMainAlumniPracticeQuestions(mainAlumniQuestionsData);
-    } catch (err) {
-        container.innerHTML = `<div class="text-center p-4 text-danger">Error loading questions: ${err.message}</div>`;
-    }
-}
-
-function updateMainAlumniFilterOptions(alumniList) {
-    const sel = document.getElementById('main-prep-filter-alumni');
-    if (!sel || !alumniList) return;
-    const currentVal = sel.value || 'all';
-
-    // Only update if options list changed to avoid unnecessary re-rendering
-    const optionsHtml = ['<option value="all">🌟 All Alumni Mentors</option>'];
-    alumniList.forEach(item => {
-        const compBadge = item.company && item.company !== 'General' ? ` (${item.company})` : '';
-        optionsHtml.push(`<option value="${item.name}">🎓 ${item.name}${compBadge}</option>`);
-    });
-
-    const newHtml = optionsHtml.join('');
-    if (sel.innerHTML !== newHtml) {
-        sel.innerHTML = newHtml;
-        sel.value = currentVal;
-        if (sel.selectedIndex === -1) {
-            sel.value = 'all';
-        }
-    }
-}
-
-function renderMainAlumniPracticeQuestions(questions) {
-    const container = document.getElementById('main-alumni-questions-list');
-    if (!container) return;
-
-    container.innerHTML = '';
-    questions.forEach((q, idx) => {
-        const card = document.createElement('div');
-        card.className = 'question-card';
-        card.id = `main-alumni-q-${q.id}`;
-
-        const diffClass = q.difficulty === 'Easy' ? 'badge-success' : (q.difficulty === 'Hard' ? 'badge-danger' : 'badge-warning');
-
-        card.innerHTML = `
-            <div class="question-meta-row">
-                <div class="question-meta-left">
-                    <span class="alumni-badge">
-                        <i class="fa-solid fa-user-graduate"></i> Contributed by ${escapePrepText(q.alumni_name)}
-                    </span>
-                    <span class="badge badge-primary">${escapePrepText(q.subject || 'Core CS')}</span>
-                    <span class="badge badge-outline"><i class="fa-solid fa-building"></i> ${escapePrepText(q.company || 'Tech')}</span>
-                </div>
-                <span class="badge ${diffClass}">${escapePrepText(q.difficulty || 'Medium')}</span>
-            </div>
-
-            <div class="question-title">
-                <span style="color:var(--primary); margin-right:6px;">Q${idx + 1}.</span> ${escapePrepText(q.question)}
-            </div>
-
-            <div class="options-grid" id="main-prep-options-grid-${q.id}">
-                <button type="button" class="option-btn" onclick="checkMainAlumniPracticeOption(${q.id}, 'A', '${q.correct_option}')" id="main-opt-${q.id}-A">
-                    <span class="option-letter">A</span>
-                    <span>${escapePrepText(q.option_a)}</span>
-                </button>
-                <button type="button" class="option-btn" onclick="checkMainAlumniPracticeOption(${q.id}, 'B', '${q.correct_option}')" id="main-opt-${q.id}-B">
-                    <span class="option-letter">B</span>
-                    <span>${escapePrepText(q.option_b)}</span>
-                </button>
-                <button type="button" class="option-btn" onclick="checkMainAlumniPracticeOption(${q.id}, 'C', '${q.correct_option}')" id="main-opt-${q.id}-C">
-                    <span class="option-letter">C</span>
-                    <span>${escapePrepText(q.option_c || 'N/A')}</span>
-                </button>
-                <button type="button" class="option-btn" onclick="checkMainAlumniPracticeOption(${q.id}, 'D', '${q.correct_option}')" id="main-opt-${q.id}-D">
-                    <span class="option-letter">D</span>
-                    <span>${escapePrepText(q.option_d || 'N/A')}</span>
-                </button>
-            </div>
-
-            <div class="question-explanation-box" id="main-prep-explanation-${q.id}">
-                <div style="font-weight:700; color:var(--text-primary); margin-bottom:4px;">
-                    <i class="fa-solid fa-lightbulb text-warning"></i> Mentor Solution & Explanation:
-                </div>
-                <div>${escapePrepText(q.explanation || 'The correct option is ' + q.correct_option + '. Review core fundamentals for this topic.')}</div>
-            </div>
-        `;
-        container.appendChild(card);
-    });
-}
-
-function checkMainAlumniPracticeOption(questionId, selectedOpt, correctOpt) {
-    const grid = document.getElementById(`main-prep-options-grid-${questionId}`);
-    if (!grid) return;
-
-    // Disable all option buttons for this question
-    const buttons = grid.querySelectorAll('.option-btn');
-    buttons.forEach(btn => btn.disabled = true);
-
-    const selectedBtn = document.getElementById(`main-opt-${questionId}-${selectedOpt}`);
-    const correctBtn = document.getElementById(`main-opt-${questionId}-${correctOpt}`);
-
-    mainPrepAnsweredCount++;
-    if (selectedOpt === correctOpt) {
-        mainPrepCorrectCount++;
-        if (selectedBtn) selectedBtn.classList.add('option-correct');
-        if (typeof showToast === 'function') showToast('Correct answer! Well done! 🎉', 'success');
-    } else {
-        if (selectedBtn) selectedBtn.classList.add('option-incorrect');
-        if (correctBtn) correctBtn.classList.add('option-correct');
-        if (typeof showToast === 'function') showToast(`Incorrect. Correct answer is Option ${correctOpt}.`, 'info');
-    }
-
-    if (document.getElementById('main-prep-q-answered')) document.getElementById('main-prep-q-answered').textContent = mainPrepAnsweredCount;
-    if (document.getElementById('main-prep-q-correct')) document.getElementById('main-prep-q-correct').textContent = mainPrepCorrectCount;
-
-    // Reveal explanation
-    const explBox = document.getElementById(`main-prep-explanation-${questionId}`);
-    if (explBox) explBox.classList.add('show');
-}
-
-function shuffleMainAlumniPracticeQuestions() {
-    if (!mainAlumniQuestionsData || mainAlumniQuestionsData.length === 0) {
-        loadMainAlumniPracticeQuestions();
-        return;
-    }
-    const shuffled = [...mainAlumniQuestionsData].sort(() => Math.random() - 0.5);
-    renderMainAlumniPracticeQuestions(shuffled);
-    if (typeof showToast === 'function') showToast('Questions shuffled!', 'info');
-}
-
-function resetMainAlumniPracticeFilters() {
-    if (document.getElementById('main-prep-filter-skill')) document.getElementById('main-prep-filter-skill').value = 'all';
-    if (document.getElementById('main-prep-filter-company')) document.getElementById('main-prep-filter-company').value = 'all';
-    if (document.getElementById('main-prep-filter-difficulty')) document.getElementById('main-prep-filter-difficulty').value = 'all';
-    if (document.getElementById('main-prep-filter-alumni')) document.getElementById('main-prep-filter-alumni').value = 'all';
-    loadMainAlumniPracticeQuestions();
-}
-
-function escapePrepText(str) {
-    if (!str) return '';
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
 }

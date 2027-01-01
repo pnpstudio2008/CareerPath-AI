@@ -393,3 +393,146 @@ def generate_students_csv_fallback(students_data: list, base_url: str = None) ->
     csv_bytes = ("\ufeff" + output.getvalue()).encode('utf-8')
     now_str = datetime.datetime.now().strftime('%Y-%m-%d_%H%M')
     return csv_bytes, "text/csv; charset=utf-8", f"AI_Career_Companion_Cohort_Report_{now_str}.csv"
+
+
+def _normalize_base_url(base_url: str = None) -> str:
+    """Normalizes external base URL for clickable Excel hyperlinks."""
+    if not base_url:
+        import os
+        base_url = os.environ.get('BASE_URL') or os.environ.get('RENDER_EXTERNAL_URL') or 'https://ai-career-companion.pnpstudio.in'
+    if base_url.startswith('http://') and 'ai-career-companion.pnpstudio.in' in base_url:
+        base_url = 'https://' + base_url[7:]
+    return base_url.rstrip('/')
+
+
+def generate_resume_history_excel_report(records: list, base_url: str = None) -> tuple[bytes, str, str]:
+    """
+    Generates an Excel workbook (.xlsx) containing EVERY resume analysis history record
+    across all students, including ATS score, mock test status/score, matched role/company,
+    skills, skill gaps, and direct downloadable PDF report links.
+    """
+    base_url = _normalize_base_url(base_url)
+    now_str = datetime.datetime.now().strftime('%Y-%m-%d_%H%M')
+    filename = f"AI_Career_Companion_All_Resume_Analyses_{now_str}.xlsx"
+    mimetype = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+    if not OPENPYXL_AVAILABLE:
+        import csv
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow([
+            "Sr. No.", "Record ID", "Enrollment No.", "Student Name", "Branch", "Batch",
+            "Resume Filename", "Analyzed Date", "ATS Score (%)", "Best Matching Role",
+            "Best Match Company", "Assessment Status", "Mock Test Score (%)",
+            "Extracted Skills", "Skill Gaps", "Download PDF Report"
+        ])
+        for idx, r in enumerate(records, 1):
+            rec_id = r.get("id")
+            pdf_url = f"{base_url}/api/report/download/resume/{rec_id}"
+            ats = float(r.get("ats_score", 0) or 0)
+            mock_sc = r.get("mocktest_score")
+            writer.writerow([
+                idx, rec_id, r.get("roll_no") or "", r.get("student_name") or "",
+                r.get("branch") or "", r.get("batch_year") or "",
+                r.get("filename") or "", str(r.get("created_at") or "")[:19],
+                f"{round(ats, 1)}%", r.get("best_role") or "", r.get("best_match_company") or "",
+                "Completed" if r.get("test_completed") else "Pending",
+                f"{round(float(mock_sc), 1)}%" if mock_sc is not None else "N/A",
+                unpack_skills_to_string(r.get("skills") or r.get("skills_json")),
+                unpack_gaps_to_string(r.get("skill_gaps") or r.get("skill_gaps_json")),
+                pdf_url
+            ])
+        csv_bytes = ("\ufeff" + output.getvalue()).encode('utf-8')
+        return csv_bytes, "text/csv; charset=utf-8", f"AI_Career_Companion_All_Resume_Analyses_{now_str}.csv"
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "All Resume Analyses"
+    ws.views.sheetView[0].showGridLines = True
+
+    font_header = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    fill_header = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
+    font_data = Font(name="Calibri", size=10, color="0F172A")
+    font_bold = Font(name="Calibri", size=10, bold=True, color="0F172A")
+    font_link = Font(name="Calibri", size=10, bold=True, underline="single", color="2563EB")
+    fill_alt = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
+    fill_white = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
+    fill_green = PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid")
+    fill_amber = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
+
+    border_thin = Side(border_style="thin", color="E2E8F0")
+    cell_border = Border(left=border_thin, right=border_thin, top=border_thin, bottom=border_thin)
+    align_center = Alignment(horizontal="center", vertical="center")
+    align_left = Alignment(horizontal="left", vertical="center")
+
+    headers = [
+        "Sr. No.", "Record ID", "Enrollment No.", "Student Name", "Branch", "Batch",
+        "Resume Filename", "Analyzed Timestamp", "ATS Score (%)", "Best Role",
+        "Top Matched Company", "Test Status", "Mock Test Score (%)",
+        "Extracted Skills", "Skill Gaps", "PDF Audit Report"
+    ]
+    ws.row_dimensions[1].height = 28
+    for col_idx, h in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col_idx, value=h)
+        cell.font = font_header
+        cell.fill = fill_header
+        cell.alignment = align_center
+        cell.border = cell_border
+
+    for idx, r in enumerate(records, 1):
+        row_num = idx + 1
+        ws.row_dimensions[row_num].height = 22
+        row_fill = fill_alt if idx % 2 == 0 else fill_white
+
+        rec_id = r.get("id")
+        ats = float(r.get("ats_score", 0) or 0)
+        mock_sc = r.get("mocktest_score")
+        test_done = bool(r.get("test_completed"))
+        skills_str = unpack_skills_to_string(r.get("skills") or r.get("skills_json"))
+        gaps_str = unpack_gaps_to_string(r.get("skill_gaps") or r.get("skill_gaps_json"))
+        pdf_url = f"{base_url}/api/report/download/resume/{rec_id}"
+
+        vals = [
+            idx,
+            f"#{rec_id}",
+            r.get("roll_no") or "N/A",
+            r.get("student_name") or "Student",
+            r.get("branch") or "N/A",
+            r.get("batch_year") or "N/A",
+            r.get("filename") or "Resume.pdf",
+            str(r.get("created_at") or "")[:19],
+            f"{round(ats, 1)}%",
+            r.get("best_role") or "Software Engineer",
+            r.get("best_match_company") or "Top Tech",
+            "Completed" if test_done else "Pending",
+            f"{round(float(mock_sc), 1)}%" if mock_sc is not None else "Pending",
+            skills_str or "N/A",
+            gaps_str,
+            "Download PDF Report"
+        ]
+
+        for col_idx, val in enumerate(vals, 1):
+            c = ws.cell(row=row_num, column=col_idx, value=val)
+            c.font = font_bold if col_idx in (3, 4, 9) else font_data
+            c.fill = row_fill
+            c.border = cell_border
+            c.alignment = align_center if col_idx in (1, 2, 3, 6, 8, 9, 12, 13, 16) else align_left
+
+            if col_idx == 12:
+                c.fill = fill_green if test_done else fill_amber
+            elif col_idx == 16:
+                c.hyperlink = pdf_url
+                c.font = font_link
+
+    for col in ws.columns:
+        max_len = 0
+        col_letter = get_column_letter(col[0].column)
+        for cell in col:
+            val_str = str(cell.value or "")
+            if len(val_str) > max_len:
+                max_len = len(val_str)
+        ws.column_dimensions[col_letter].width = min(48, max(max_len + 3, 12))
+
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue(), mimetype, filename

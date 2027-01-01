@@ -535,11 +535,6 @@
             flex-shrink: 0;
         }
 
-        /* Alumni Contributed Practice Test Questions Module */
-        .alumni-prep-section {
-            margin-top: 1.75rem;
-        }
-
         .filter-bar-card {
             background: var(--bg-surface);
             border: 1px solid var(--border-glass);
@@ -608,18 +603,6 @@
             align-items: center;
             gap: 0.5rem;
         }
-
-        .alumni-badge {
-            background: rgba(139, 92, 246, 0.15);
-            color: #A78BFA;
-            border: 1px solid rgba(139, 92, 246, 0.3);
-            border-radius: var(--radius-full);
-            padding: 0.25rem 0.75rem;
-            font-size: 0.8rem;
-            font-weight: 600;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
         }
 
         .question-title {
@@ -989,120 +972,6 @@
                             <span class="text-muted" style="font-size:0.8rem;">Practice CS Core, DSA, and company-specific MCQs.</span>
                         </div>
                     </a>
-
-                    <a href="/#alumni" class="quick-action-card">
-                        <div class="action-icon" style="background:#8B5CF6;">
-                            <i class="fa-solid fa-users-viewfinder"></i>
-                        </div>
-                        <div>
-                            <strong style="display:block; font-size:0.95rem;">Alumni Placement Hub</strong>
-                            <span class="text-muted" style="font-size:0.8rem;">Read verified interview stories and contact seniors via Gmail.</span>
-                        </div>
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- ========================================== -->
-        <!-- PRACTICE QUESTIONS FROM ALUMNI MENTORS     -->
-        <!-- ========================================== -->
-        <div class="alumni-prep-section">
-            <div class="card">
-                <div class="card-header-flex mb-2" style="flex-wrap:wrap; gap:0.75rem;">
-                    <div>
-                        <h2 style="font-size:1.35rem; font-weight:800; margin:0 0 0.25rem 0; display:flex; align-items:center; gap:0.5rem;">
-                            <i class="fa-solid fa-graduation-cap text-primary"></i> Placement Test Questions from Alumni Mentors
-                        </h2>
-                        <p class="text-muted" style="font-size:0.86rem; margin:0;">
-                            Real technical interview questions and placement MCQs contributed directly by verified alumni mentors.
-                        </p>
-                    </div>
-                    <div class="stats-pill-group">
-                        <span class="stats-pill"><i class="fa-solid fa-layer-group text-primary"></i> Questions: <strong id="st-q-total">0</strong></span>
-                        <span class="stats-pill"><i class="fa-solid fa-circle-check text-success"></i> Score: <strong id="st-q-correct" style="color:var(--accent-emerald);">0</strong> / <span id="st-q-answered">0</span></span>
-                    </div>
-                </div>
-
-                <!-- Interactive Filters: Skill & Question Type / Company -->
-                <div class="filter-bar-card mt-3">
-                    <div class="filter-controls-group">
-                        <!-- Skill Filter -->
-                        <div>
-                            <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:0.25rem; text-transform:uppercase;">
-                                <i class="fa-solid fa-code"></i> Select Skill / Subject
-                            </label>
-                            <select id="st-filter-skill" class="filter-select" onchange="loadStudentAlumniQuestions()">
-                                <option value="all">🌟 All Skills & Subjects</option>
-                                <option value="DSA">DSA & Problem Solving</option>
-                                <option value="Python">Python</option>
-                                <option value="Java">Java & OOP</option>
-                                <option value="DBMS">DBMS & SQL</option>
-                                <option value="Operating Systems">Operating Systems</option>
-                                <option value="Computer Networks">Computer Networks</option>
-                                <option value="Aptitude">Quantitative Aptitude</option>
-                                <option value="Web Development">Web Development</option>
-                                <option value="AI & ML">AI & Machine Learning</option>
-                                <option value="Cloud & DevOps">Cloud & DevOps</option>
-                            </select>
-                        </div>
-
-                        <!-- Question Type / Company Filter -->
-                        <div>
-                            <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:0.25rem; text-transform:uppercase;">
-                                <i class="fa-solid fa-building"></i> Question Type / Company
-                            </label>
-                            <select id="st-filter-company" class="filter-select" onchange="loadStudentAlumniQuestions()">
-                                <option value="all">🏢 All Companies & Types</option>
-                                <option value="Amazon">Amazon</option>
-                                <option value="Google">Google</option>
-                                <option value="Microsoft">Microsoft</option>
-                                <option value="TCS">TCS</option>
-                                <option value="Infosys">Infosys</option>
-                                <option value="Wipro">Wipro</option>
-                                <option value="Accenture">Accenture</option>
-                                <option value="General">General Technical</option>
-                            </select>
-                        </div>
-
-                        <!-- Difficulty Filter -->
-                        <div>
-                            <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:0.25rem; text-transform:uppercase;">
-                                <i class="fa-solid fa-gauge-high"></i> Difficulty
-                            </label>
-                            <select id="st-filter-difficulty" class="filter-select" onchange="loadStudentAlumniQuestions()">
-                                <option value="all">⚡ Any Difficulty</option>
-                                <option value="Easy">Easy</option>
-                                <option value="Medium">Medium</option>
-                                <option value="Hard">Hard</option>
-                            </select>
-                        </div>
-
-                        <!-- Alumni Mentor Filter (Placed beside Difficulty) -->
-                        <div>
-                            <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:0.25rem; text-transform:uppercase;">
-                                <i class="fa-solid fa-user-graduate"></i> Alumni Mentor
-                            </label>
-                            <select id="st-filter-alumni" class="filter-select" onchange="loadStudentAlumniQuestions()">
-                                <option value="all">🌟 All Alumni Mentors</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div style="display:flex; gap:0.5rem; align-items:flex-end;">
-                        <button class="btn btn-outline btn-sm" onclick="shuffleStudentAlumniQuestions()" title="Shuffle & Reload Questions">
-                            <i class="fa-solid fa-shuffle"></i> <span>Shuffle</span>
-                        </button>
-                        <button class="btn btn-outline btn-sm" onclick="resetStudentQuestionFilters()" title="Reset Filters">
-                            <i class="fa-solid fa-rotate-left"></i> <span>Reset</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Questions Container -->
-                <div id="student-alumni-questions-list">
-                    <div class="text-center p-4 text-muted">
-                        <div class="spinner"></div> Loading placement questions from alumni mentors...
-                    </div>
                 </div>
             </div>
         </div>
@@ -1189,8 +1058,6 @@ async function safeJsonFetch(response) {
             } else {
                 fetchStudentProfile();
             }
-            // Defer loading placement questions slightly so the dashboard is 100% painted instantly
-            setTimeout(loadStudentAlumniQuestions, 60);
         });
 
         async function fetchStudentProfile() {
@@ -1372,182 +1239,6 @@ async function safeJsonFetch(response) {
             } catch (err) {
                 window.location.href = '/student/login';
             }
-        }
-
-        // ==========================================
-        // ALUMNI TEST QUESTIONS PRACTICE FUNCTIONS
-        // ==========================================
-        let alumniQuestionsData = [];
-        let stAnsweredCount = 0;
-        let stCorrectCount = 0;
-
-        async function loadStudentAlumniQuestions() {
-            const skill = document.getElementById('st-filter-skill')?.value || 'all';
-            const company = document.getElementById('st-filter-company')?.value || 'all';
-            const difficulty = document.getElementById('st-filter-difficulty')?.value || 'all';
-            const alumni = document.getElementById('st-filter-alumni')?.value || 'all';
-
-            const container = document.getElementById('student-alumni-questions-list');
-            if (!container) return;
-
-            container.innerHTML = '<div class="text-center p-4 text-muted"><div class="spinner"></div> Loading practice questions...</div>';
-
-            try {
-                const params = new URLSearchParams({ subject: skill, company: company, difficulty: difficulty, alumni: alumni, limit: 20 });
-                const res = await fetch(`/api/student/alumni-questions?${params.toString()}`);
-                const data = await safeJsonFetch(res);
-
-                if (data.alumni_list && data.alumni_list.length > 0) {
-                    updateStudentAlumniFilterOptions(data.alumni_list);
-                }
-
-                if (!data.success || !data.questions || data.questions.length === 0) {
-                    container.innerHTML = `
-                        <div class="text-center p-5 text-muted">
-                            <i class="fa-solid fa-folder-open fa-2x mb-2 text-muted"></i>
-                            <p style="font-weight:600;">No alumni-contributed questions found for the selected filter criteria.</p>
-                            <button class="btn btn-outline btn-sm mt-2" onclick="resetStudentQuestionFilters()">
-                                <i class="fa-solid fa-rotate-left"></i> Reset Filters
-                            </button>
-                        </div>
-                    `;
-                    if (document.getElementById('st-q-total')) document.getElementById('st-q-total').textContent = '0';
-                    return;
-                }
-
-                alumniQuestionsData = data.questions;
-                if (document.getElementById('st-q-total')) document.getElementById('st-q-total').textContent = alumniQuestionsData.length;
-                renderStudentAlumniQuestions(alumniQuestionsData);
-            } catch (err) {
-                container.innerHTML = `<div class="text-center p-4 text-danger">Error loading questions: ${err.message}</div>`;
-            }
-        }
-
-        function updateStudentAlumniFilterOptions(alumniList) {
-            const sel = document.getElementById('st-filter-alumni');
-            if (!sel || !alumniList) return;
-            const currentVal = sel.value || 'all';
-
-            const optionsHtml = ['<option value="all">🌟 All Alumni Mentors</option>'];
-            alumniList.forEach(item => {
-                const compBadge = item.company && item.company !== 'General' ? ` (${item.company})` : '';
-                optionsHtml.push(`<option value="${item.name}">🎓 ${item.name}${compBadge}</option>`);
-            });
-
-            const newHtml = optionsHtml.join('');
-            if (sel.innerHTML !== newHtml) {
-                sel.innerHTML = newHtml;
-                sel.value = currentVal;
-                if (sel.selectedIndex === -1) {
-                    sel.value = 'all';
-                }
-            }
-        }
-
-        function renderStudentAlumniQuestions(questions) {
-            const container = document.getElementById('student-alumni-questions-list');
-            if (!container) return;
-
-            container.innerHTML = '';
-            questions.forEach((q, idx) => {
-                const card = document.createElement('div');
-                card.className = 'question-card';
-                card.id = `alumni-q-card-${q.id}`;
-
-                const diffClass = q.difficulty === 'Easy' ? 'badge-success' : (q.difficulty === 'Hard' ? 'badge-danger' : 'badge-warning');
-
-                card.innerHTML = `
-                    <div class="question-meta-row">
-                        <div class="question-meta-left">
-                            <span class="alumni-badge">
-                                <i class="fa-solid fa-user-graduate"></i> Contributed by ${escapeHtml(q.alumni_name)}
-                            </span>
-                            <span class="badge badge-primary">${escapeHtml(q.subject || 'Core CS')}</span>
-                            <span class="badge badge-outline"><i class="fa-solid fa-building"></i> ${escapeHtml(q.company || 'Tech')}</span>
-                        </div>
-                        <span class="badge ${diffClass}">${escapeHtml(q.difficulty || 'Medium')}</span>
-                    </div>
-
-                    <div class="question-title">
-                        <span style="color:var(--primary); margin-right:6px;">Q${idx + 1}.</span> ${escapeHtml(q.question)}
-                    </div>
-
-                    <div class="options-grid" id="options-grid-${q.id}">
-                        <button type="button" class="option-btn" onclick="checkAlumniOption(${q.id}, 'A', '${q.correct_option}')" id="opt-btn-${q.id}-A">
-                            <span class="option-letter">A</span>
-                            <span>${escapeHtml(q.option_a)}</span>
-                        </button>
-                        <button type="button" class="option-btn" onclick="checkAlumniOption(${q.id}, 'B', '${q.correct_option}')" id="opt-btn-${q.id}-B">
-                            <span class="option-letter">B</span>
-                            <span>${escapeHtml(q.option_b)}</span>
-                        </button>
-                        <button type="button" class="option-btn" onclick="checkAlumniOption(${q.id}, 'C', '${q.correct_option}')" id="opt-btn-${q.id}-C">
-                            <span class="option-letter">C</span>
-                            <span>${escapeHtml(q.option_c || 'N/A')}</span>
-                        </button>
-                        <button type="button" class="option-btn" onclick="checkAlumniOption(${q.id}, 'D', '${q.correct_option}')" id="opt-btn-${q.id}-D">
-                            <span class="option-letter">D</span>
-                            <span>${escapeHtml(q.option_d || 'N/A')}</span>
-                        </button>
-                    </div>
-
-                    <div class="question-explanation-box" id="explanation-${q.id}">
-                        <div style="font-weight:700; color:var(--text-primary); margin-bottom:4px;">
-                            <i class="fa-solid fa-lightbulb text-warning"></i> Mentor Solution & Explanation:
-                        </div>
-                        <div>${escapeHtml(q.explanation || 'The correct option is ' + q.correct_option + '. Review core concepts for this topic.')}</div>
-                    </div>
-                `;
-                container.appendChild(card);
-            });
-        }
-
-        function checkAlumniOption(questionId, selectedOpt, correctOpt) {
-            const grid = document.getElementById(`options-grid-${questionId}`);
-            if (!grid) return;
-
-            // Disable all option buttons in this grid
-            const buttons = grid.querySelectorAll('.option-btn');
-            buttons.forEach(btn => btn.disabled = true);
-
-            const selectedBtn = document.getElementById(`opt-btn-${questionId}-${selectedOpt}`);
-            const correctBtn = document.getElementById(`opt-btn-${questionId}-${correctOpt}`);
-
-            stAnsweredCount++;
-            if (selectedOpt === correctOpt) {
-                stCorrectCount++;
-                if (selectedBtn) selectedBtn.classList.add('option-correct');
-                showToast('Correct answer! Well done! 🎉', 'success');
-            } else {
-                if (selectedBtn) selectedBtn.classList.add('option-incorrect');
-                if (correctBtn) correctBtn.classList.add('option-correct');
-                showToast(`Incorrect. Correct option was ${correctOpt}.`, 'info');
-            }
-
-            if (document.getElementById('st-q-answered')) document.getElementById('st-q-answered').textContent = stAnsweredCount;
-            if (document.getElementById('st-q-correct')) document.getElementById('st-q-correct').textContent = stCorrectCount;
-
-            // Reveal explanation
-            const explBox = document.getElementById(`explanation-${questionId}`);
-            if (explBox) explBox.classList.add('show');
-        }
-
-        function shuffleStudentAlumniQuestions() {
-            if (!alumniQuestionsData || alumniQuestionsData.length === 0) {
-                loadStudentAlumniQuestions();
-                return;
-            }
-            const shuffled = [...alumniQuestionsData].sort(() => Math.random() - 0.5);
-            renderStudentAlumniQuestions(shuffled);
-            showToast('Questions shuffled!', 'info');
-        }
-
-        function resetStudentQuestionFilters() {
-            if (document.getElementById('st-filter-skill')) document.getElementById('st-filter-skill').value = 'all';
-            if (document.getElementById('st-filter-company')) document.getElementById('st-filter-company').value = 'all';
-            if (document.getElementById('st-filter-difficulty')) document.getElementById('st-filter-difficulty').value = 'all';
-            if (document.getElementById('st-filter-alumni')) document.getElementById('st-filter-alumni').value = 'all';
-            loadStudentAlumniQuestions();
         }
 
         function escapeHtml(str) {

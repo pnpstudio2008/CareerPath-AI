@@ -131,12 +131,11 @@ function renderStudentProfiles(students) {
                     <span class="detail-label"><i class="fa-solid fa-bullseye"></i> Target:</span>
                     <span class="detail-val text-primary font-weight-bold">${st.target_company || 'General / Tech'}</span>
                 </div>
-+               ((st.package_lpa > 0) ? `
+                ${(st.package_lpa > 0) ? `
                 <div class="student-detail-row">
                     <span class="detail-label"><i class="fa-solid fa-sack-dollar"></i> Offered CTC:</span>
                     <span class="detail-val text-success font-weight-bold">₹${st.package_lpa} LPA</span>
-                </div>` : '') +
-`
+                </div>` : ''}
             </div>
 
             <div class="student-card-footer">
@@ -189,7 +188,7 @@ function openStudentProfile(studentId) {
     }
 
     bodyEl.innerHTML = `
-        <div class="alumni-badges-row mb-3">
+        <div class="student-badges-row mb-3">
             <span class="badge badge-outline"><i class="fa-solid fa-building-columns"></i> ${st.branch}</span>
             <span class="badge badge-outline"><i class="fa-solid fa-calendar"></i> Batch ${st.batch_year}</span>
             ${statusHtml}
@@ -211,12 +210,12 @@ function openStudentProfile(studentId) {
             </div>
         </div>
 
-        <div class="alumni-section-title"><i class="fa-solid fa-address-card"></i> Student Contact Information:</div>
-        <div class="alumni-email-tag mb-3" style="display:inline-flex;">
+        <div class="student-section-title"><i class="fa-solid fa-address-card"></i> Student Contact Information:</div>
+        <div class="student-email-tag mb-3" style="display:inline-flex;">
             <i class="fa-solid fa-envelope"></i> ${email}
         </div>
 
-        <div class="alumni-section-title mt-3"><i class="fa-solid fa-chart-simple"></i> Preparation Progress Summary:</div>
+        <div class="student-section-title mt-3"><i class="fa-solid fa-chart-simple"></i> Preparation Progress Summary:</div>
         <div class="progress-bar-wrap mt-2">
             <div style="display:flex; justify-content;space-between; font-size:0.85rem; font-weight:700; margin-bottom:0.35rem;">
                 <span>Resume ATS Compatibility</span>
@@ -227,7 +226,7 @@ function openStudentProfile(studentId) {
             </div>
         </div>
 
-        <div class="alumni-quote mt-4">
+        <div class="student-quote mt-4">
             <i class="fa-solid fa-user-check text-primary"></i> Verified student profile administered through the ITM Placement Management System.
         </div>
     `;

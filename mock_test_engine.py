@@ -65,6 +65,206 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "skill": "Python",
             "difficulty": "Easy",
             "explanation": "'yield' suspends the function execution and sends a value back to the caller, maintaining enough state to resume where it left off."
+        },
+        {
+            "question": "In Python's math module, what are the outputs of math.ceil(-1.03) and math.floor(-1.03)?",
+            "options": {
+                "A": "-2 and -1",
+                "B": "-1 and -2",
+                "C": "-1.0 and -1.0",
+                "D": "1 and 2"
+            },
+            "correct": "B",
+            "skill": "Python",
+            "difficulty": "Medium",
+            "tutorial_video_id": "py_std_library",
+            "explanation": "math.ceil(x) returns the smallest integer >= x (-1 is greater than -1.03), while math.floor(x) returns the largest integer <= x (-2 is smaller than -1.03)."
+        },
+        {
+            "question": "In Python nested if statements, when the outer if condition evaluates to False, what happens to the inner if condition?",
+            "options": {
+                "A": "The inner if condition is still evaluated before jumping to outer else",
+                "B": "Python skips the entire outer if body including the inner if, and jumps directly to the outer else",
+                "C": "Python raises an IndentationError",
+                "D": "Both inner else and outer else execute"
+            },
+            "correct": "B",
+            "skill": "Python",
+            "difficulty": "Easy",
+            "tutorial_video_id": "py_nested_if",
+            "explanation": "If the outer if condition is False, Python skips its entire indented block (the inner if is never evaluated) and executes the outer else branch if present."
+        },
+        {
+            "question": "What happens if you write `i++` inside a Python while loop to increment the loop counter?",
+            "options": {
+                "A": "It increments i by 1 just like in C/Java",
+                "B": "It raises a SyntaxError because Python does not support ++ and requires i += 1",
+                "C": "It resets i to 0",
+                "D": "It converts i to a float"
+            },
+            "correct": "B",
+            "skill": "Python",
+            "difficulty": "Easy",
+            "tutorial_video_id": "py_while_loop",
+            "explanation": "Unlike C, C++, and Java, Python does not have ++ or -- increment/decrement operators; you must use i += 1 or i = i + 1."
+        },
+        {
+            "question": "Given s = 'hello' (indices 0..4), what is the behavior of s[5] versus slicing s[4:8] in Python?",
+            "options": {
+                "A": "Both raise IndexError",
+                "B": "s[5] returns '' and s[4:8] raises IndexError",
+                "C": "s[5] raises IndexError, whereas s[4:8] safely returns 'o' without error",
+                "D": "Both return 'o'"
+            },
+            "correct": "C",
+            "skill": "Python",
+            "difficulty": "Medium",
+            "tutorial_video_id": "py_string_slicing",
+            "explanation": "Single-character indexing (s[5]) raises IndexError when out of bounds, while slicing (s[4:8]) clamps gracefully to the string boundaries and returns 'o'."
+        },
+        {
+            "question": "What is the key difference between str.find(sub) and str.index(sub), and between str.split(sep) and str.partition(sep) in Python?",
+            "options": {
+                "A": "find() returns -1 when missing while index() raises ValueError; split() returns a list omitting sep while partition() returns a 3-tuple keeping sep",
+                "B": "find() raises ValueError while index() returns -1; both split() and partition() return lists",
+                "C": "split() returns a 3-tuple while partition() returns a list",
+                "D": "find() and index() are identical in all cases"
+            },
+            "correct": "A",
+            "skill": "Python",
+            "difficulty": "Medium",
+            "tutorial_video_id": "py_string_functions",
+            "explanation": "find() returns -1 if the substring is missing whereas index() raises ValueError. split() returns a list excluding separators, whereas partition() always returns a 3-element tuple (before, sep, after)."
+        },
+        {
+            "question": "In Python, what is the value of `result` after executing `nums = [3, 1, 2]; result = nums.sort()` vs `result = nums.append(4)`?",
+            "options": {
+                "A": "[1, 2, 3] and [3, 1, 2, 4]",
+                "B": "None in both cases, because sort() and append() mutate the list in-place",
+                "C": "A sorted copy and a new list",
+                "D": "TypeError"
+            },
+            "correct": "B",
+            "skill": "Python",
+            "difficulty": "Medium",
+            "tutorial_video_id": "py_list_functions",
+            "explanation": "Both list.sort() and list.append() modify the list in-place and return None. Use sorted(nums) if you need a new sorted list returned."
+        },
+        {
+            "question": "What happens when you call `t.sort()` vs `sorted(t)` on a Python tuple `t = (3, 1, 2)`?",
+            "options": {
+                "A": "t.sort() sorts t in-place; sorted(t) returns a tuple",
+                "B": "t.sort() raises AttributeError because tuples are immutable; sorted(t) returns a new sorted list",
+                "C": "Both return a new tuple",
+                "D": "sorted(t) modifies t in-place"
+            },
+            "correct": "B",
+            "skill": "Python",
+            "difficulty": "Easy",
+            "tutorial_video_id": "py_tuple_functions",
+            "explanation": "Tuples are immutable and have no .sort() method (AttributeError). Calling sorted(t) returns a new sorted list, which must be wrapped with tuple(...) if a tuple is needed."
+        }
+    ],
+
+    # --- C Programming ---
+    "c": [
+        {
+            "question": "In C programming, why is `if (n1 > n2) { ... } else (n1 < n2) { ... }` invalid?",
+            "options": {
+                "A": "Keywords in C must be capitalized as IF and ELSE",
+                "B": "An `else` branch cannot take a conditional expression; only `if` or `else if` accepts a condition",
+                "C": "C requires braces only for else, not for if",
+                "D": "Relational operators cannot be used inside if statements"
+            },
+            "correct": "B",
+            "skill": "C Programming",
+            "difficulty": "Easy",
+            "tutorial_video_id": "c_if_else",
+            "explanation": "In C, `else` handles the fallback when the `if` condition is false and cannot have a `(condition)` attached to it without `if` (`else if`). Also C keywords must be lowercase."
+        },
+        {
+            "question": "Which mistake commonly causes `if (n / 2 == 0)` or `if (n % 2 = 0)` to fail when checking whether an integer `n` is even in C?",
+            "options": {
+                "A": "Using `/` (quotient) instead of `%` (modulus remainder), or using `=` (assignment) instead of `==` (equality comparison)",
+                "B": "Forgetting to include stdio.h for arithmetic operators",
+                "C": "Using int instead of float for even/odd checks",
+                "D": "Missing a semicolon after if (n % 2 == 0)"
+            },
+            "correct": "A",
+            "skill": "C Programming",
+            "difficulty": "Easy",
+            "tutorial_video_id": "c_nested_if_else",
+            "explanation": "Modulus `%` computes the remainder (`n % 2 == 0`), whereas `/` gives integer division quotient. Also `=` assigns a value while `==` compares equality."
+        },
+        {
+            "question": "In a C `switch` statement, which data types are allowed in `switch(expr)` and what happens if `break;` is omitted from a matching `case`?",
+            "options": {
+                "A": "Any type including float and strings; execution stops automatically after the matched case",
+                "B": "Only int or char types are allowed; omitting `break;` causes fall-through execution into subsequent cases",
+                "C": "Only int is allowed; omitting `break;` causes a compilation error",
+                "D": "Strings and ranges like `case 1..10:` are supported directly"
+            },
+            "correct": "B",
+            "skill": "C Programming",
+            "difficulty": "Medium",
+            "tutorial_video_id": "c_switch_case",
+            "explanation": "C `switch` expressions must evaluate to `int` or `char` (not floats or range conditions). Without `break;`, control falls through and executes the following cases."
+        },
+        {
+            "question": "Consider `int i = 1; while (i <= 5) { printf(\"%d\", i); i++; }` in C. What is the value of `i` immediately after the loop terminates?",
+            "options": {
+                "A": "4",
+                "B": "5",
+                "C": "6",
+                "D": "0"
+            },
+            "correct": "C",
+            "skill": "C Programming",
+            "difficulty": "Easy",
+            "tutorial_video_id": "c_while_loop",
+            "explanation": "During the 5th iteration `i` is printed as 5 and then `i++` increments `i` to 6. The condition `6 <= 5` fails, so the loop exits with `i == 6`."
+        },
+        {
+            "question": "In C, if `char ch = 'A';`, what does `printf(\"%d\", ch);` print compared to `printf(\"%c\", ch);`, and why does `while (ch <= 'Z')` work?",
+            "options": {
+                "A": "%d prints 65 (ASCII code) while %c prints 'A'; character comparisons compare numeric ASCII values",
+                "B": "%d causes a runtime crash on char variables",
+                "C": "Both %d and %c print 'A'",
+                "D": "Character comparisons require strcmp()"
+            },
+            "correct": "A",
+            "skill": "C Programming",
+            "difficulty": "Medium",
+            "tutorial_video_id": "c_while_ranges",
+            "explanation": "In C, `char` stores an ASCII integer ('A' = 65, 'Z' = 90, 'a' = 97). `%c` prints the character glyph while `%d` prints its integer ASCII code."
+        },
+        {
+            "question": "In C, why does `do { ... scanf(\" %c\", &choice); } while (choice != 'n' || choice != 'N');` cause an infinite loop even when the user enters `'n'`?",
+            "options": {
+                "A": "do-while loops cannot use char variables",
+                "B": "Using `||` instead of `&&` makes the condition always true because `'n' != 'N'` is true",
+                "C": "The semicolon after `while(...)` terminates the condition early",
+                "D": "scanf requires `%s` for a single character"
+            },
+            "correct": "B",
+            "skill": "C Programming",
+            "difficulty": "Medium",
+            "tutorial_video_id": "c_do_while",
+            "explanation": "With `||`, entering `'n'` makes `'n' != 'N'` true, so the overall OR condition remains true forever. It must use `&&` (`choice != 'n' && choice != 'N'`). Also remember the trailing `;` after `while(...);`."
+        },
+        {
+            "question": "In a C prime-number check loop `for (i = 2; i < no; i++) if (no % i == 0) flag = 0; break;`, why does `no = 15` wrongly report as prime when curly braces `{}` are omitted?",
+            "options": {
+                "A": "Starting at i = 2 skips checking divisor 1",
+                "B": "Without `{}`, only `flag = 0;` belongs to `if`; `break;` runs unconditionally on `i = 2` before testing `i = 3`",
+                "C": "C uses indentation to group statements inside `if`",
+                "D": "The `%` operator only works with even numbers"
+            },
+            "correct": "B",
+            "skill": "C Programming",
+            "difficulty": "Medium",
+            "tutorial_video_id": "c_prime_number",
+            "explanation": "Unlike Python, C ignores indentation for block scoping. Without `{ flag = 0; break; }`, `break;` executes unconditionally on the first iteration (`i = 2`), exiting early with `flag == 1`."
         }
     ],
 
@@ -512,6 +712,10 @@ def generate_tailored_mock_test(
         "django": "python",
         "flask": "python",
         "fastapi": "python",
+        "c": "c",
+        "c programming": "c",
+        "c language": "c",
+        "embedded c": "c",
         "java": "java",
         "spring": "java",
         "spring boot": "java",
@@ -543,7 +747,13 @@ def generate_tailored_mock_test(
     matched_categories = set()
     for s in skills:
         for key, cat in skill_category_map.items():
-            if key in s:
+            if len(key) <= 2:
+                # Strict token matching for short keys like 'c' and 'ai' (never match 'c' inside 'c++' or 'react')
+                if key == "c" and ("c++" in s or "c#" in s):
+                    continue
+                if re.search(r'(?<![a-z0-9\+\#])' + re.escape(key) + r'(?![a-z0-9\+\#])', s):
+                    matched_categories.add(cat)
+            elif key in s:
                 matched_categories.add(cat)
 
     if certifications or "certified" in target_role or "aws" in " ".join(skills):
@@ -585,7 +795,7 @@ def generate_tailored_mock_test(
     # Format output with unique IDs and standard structure
     formatted_output = []
     for idx, q in enumerate(final_questions, 1):
-        formatted_output.append({
+        item = {
             "id": idx,
             "question": q["question"],
             "options": q["options"],
@@ -593,7 +803,10 @@ def generate_tailored_mock_test(
             "skill_tag": q.get("skill", "General Tech"),
             "difficulty": q.get("difficulty", "Medium"),
             "explanation": q.get("explanation", "The selected option correctly applies core technical principles.")
-        })
+        }
+        if q.get("tutorial_video_id"):
+            item["tutorial_video_id"] = q["tutorial_video_id"]
+        formatted_output.append(item)
 
     return formatted_output
 

@@ -33,8 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initDropZone();
     initHeroDarkElementsParallax();
 
-    // Default load faculty and alumni data
-    if (typeof fetchAlumniExperiences === 'function') fetchAlumniExperiences();
+    // Default load faculty data
     if (typeof initFacultyDashboard === 'function') initFacultyDashboard();
 });
 

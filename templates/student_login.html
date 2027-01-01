@@ -246,12 +246,6 @@
             box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35);
         }
 
-        .portal-tab-btn.active.tab-alumni {
-            background: linear-gradient(135deg, #3B82F6, #1D4ED8);
-            color: #ffffff;
-            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.35);
-        }
-
         .portal-tab-btn.active.tab-admin {
             background: linear-gradient(135deg, #6366F1, #4F46E5);
             color: #ffffff;
@@ -280,11 +274,6 @@
         .login-icon-box.icon-student {
             background: linear-gradient(135deg, #10B981, #059669);
             box-shadow: 0 10px 25px rgba(16, 185, 129, 0.35);
-        }
-
-        .login-icon-box.icon-alumni {
-            background: linear-gradient(135deg, #3B82F6, #1D4ED8);
-            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.35);
         }
 
         .login-icon-box.icon-admin {
@@ -316,11 +305,6 @@
         .security-banner-2fa.banner-student {
             background: rgba(16, 185, 129, 0.08);
             border-color: rgba(16, 185, 129, 0.25);
-        }
-
-        .security-banner-2fa.banner-alumni {
-            background: rgba(59, 130, 246, 0.08);
-            border-color: rgba(59, 130, 246, 0.25);
         }
 
         /* Center-aligned Action Buttons */
@@ -483,10 +467,10 @@
                 </div>
                 <div class="login-visual-bottom">
                     <h2 class="login-visual-heading">AI Career Companion</h2>
-                    <p class="login-visual-subtext">Comprehensive career guidance platform with intelligent ATS resume analysis, verified alumni guidance, and adaptive assessment tests.</p>
+                    <p class="login-visual-subtext">Comprehensive career guidance platform with intelligent ATS resume analysis, role-targeted job matching, and adaptive assessment tests.</p>
                     <div class="login-visual-tags">
                         <span class="lv-tag"><i class="fa-solid fa-circle-check"></i> 45+ Recruiter ATS Standards</span>
-                        <span class="lv-tag"><i class="fa-solid fa-circle-check"></i> Verified Alumni Guidance</span>
+                        <span class="lv-tag"><i class="fa-solid fa-circle-check"></i> Smart Job & Skill Matching</span>
                         <span class="lv-tag"><i class="fa-solid fa-circle-check"></i> Adaptive Assessment Mock Tests</span>
                     </div>
                 </div>
@@ -502,13 +486,10 @@
 
         
 
-        <!-- 1. TOP PORTAL NAVIGATION SWITCHER (STUDENT | ALUMNI | ADMIN) -->
+        <!-- 1. TOP PORTAL NAVIGATION SWITCHER (STUDENT | ADMIN) -->
         <nav class="portal-nav-switcher" aria-label="Portal Selection">
             <button type="button" class="portal-tab-btn active tab-student" id="tab-btn-student" onclick="selectPortalTab('student')">
                 <i class="fa-solid fa-user-graduate"></i> Student
-            </button>
-            <button type="button" class="portal-tab-btn tab-alumni" id="tab-btn-alumni" onclick="selectPortalTab('alumni')">
-                <i class="fa-solid fa-user-tie"></i> Alumni
             </button>
             <button type="button" class="portal-tab-btn tab-admin" id="tab-btn-admin" onclick="selectPortalTab('admin')">
                 <i class="fa-solid fa-chalkboard-user"></i> Faculty
@@ -572,7 +553,7 @@
             <div id="student-step-2" class="step-transition" style="display:none;">
                 <div class="login-header">
                     <div class="login-icon-box icon-student">
-                        <i class="fa-solid fa-shield-check"></i>
+                        <i class="fa-solid fa-shield-halved"></i>
                     </div>
                     <h1 class="login-title">Student 2FA Security</h1>
                     <p class="login-subtitle">Enter your 2FA security key to access your dashboard</p>
@@ -620,133 +601,41 @@
         </div>
 
         <!-- ========================================== -->
-        <!-- SECTION 2: ALUMNI LOGIN SECTION (MIDDLE)   -->
-        <!-- ========================================== -->
-        <div id="portal-alumni-container" style="display:none;">
-            
-            <!-- Alumni Step 1: Credentials -->
-            <div id="alumni-step-1" class="step-transition">
-                <div class="login-header">
-                    <div class="login-icon-box icon-alumni">
-                        <i class="fa-solid fa-user-tie"></i>
-                    </div>
-                    <h1 class="login-title">Alumni Portal</h1>
-                    <p class="login-subtitle">Sign in to share interview experiences and mentor juniors</p>
-                </div>
-
-                <form id="alumni-login-form" onsubmit="handleAlumniStep1(event)">
-                    <div class="form-group mb-3">
-                        <label class="form-label" for="alumni-identifier">
-                            <i class="fa-solid fa-id-badge"></i> Alumni User ID
-                        </label>
-                        <input 
-                            type="text" 
-                            id="alumni-identifier" 
-                            class="form-input" 
-                            placeholder="Enter your alumni ID" 
-                            required 
-                            autocomplete="username"
-                        >
-                    </div>
-
-                    <div class="form-group mb-4">
-                        <label class="form-label" for="alumni-password">
-                            <i class="fa-solid fa-lock"></i> Password
-                        </label>
-                        <input 
-                            type="password" 
-                            id="alumni-password" 
-                            class="form-input" 
-                            placeholder="Enter your password" 
-                            required 
-                            autocomplete="current-password"
-                        >
-                    </div>
-
-                    <div class="btn-center-wrapper">
-                        <button type="submit" class="btn btn-primary btn-center-action" id="alumni-btn-1" style="background:linear-gradient(135deg, #3B82F6, #1D4ED8);">
-                            <i class="fa-solid fa-arrow-right"></i> Verify Credentials
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- Alumni Step 2: 2FA Security Key -->
-            <div id="alumni-step-2" class="step-transition" style="display:none;">
-                <div class="login-header">
-                    <div class="login-icon-box icon-alumni">
-                        <i class="fa-solid fa-shield-check"></i>
-                    </div>
-                    <h1 class="login-title">Alumni 2FA Security</h1>
-                    <p class="login-subtitle">Enter your 2FA security key to access the alumni dashboard</p>
-                </div>
-
-                <div class="security-banner-2fa banner-alumni">
-                    <div style="font-size:0.88rem; color:var(--text-secondary);">
-                        <i class="fa-solid fa-shield-halved text-primary"></i> <strong>2FA Authorization Required</strong>
-                    </div>
-                    <div style="font-size:0.82rem; color:var(--text-primary); margin-top:0.25rem;">
-                        Please enter your 2FA Security Key below to complete login.
-                    </div>
-                </div>
-
-                <form id="alumni-2fa-form" onsubmit="handleAlumniVerify2FA(event)">
-                    <div class="form-group">
-                        <label class="form-label" style="text-align:center; display:block;">
-                            <i class="fa-solid fa-key"></i> Enter 2FA Security Key
-                        </label>
-                        <input 
-                            type="password" 
-                            id="alumni-otp-input" 
-                            class="form-input" 
-                            style="text-align:center; font-weight:700; font-size:1.25rem; letter-spacing:4px; padding:0.75rem 1rem;"
-                            placeholder="" 
-                            required 
-                            autocomplete="off"
-                        >
-                    </div>
-
-                    <div class="btn-center-wrapper">
-                        <button type="submit" class="btn btn-primary btn-center-action" id="alumni-btn-2" style="background:linear-gradient(135deg, #3B82F6, #1D4ED8);">
-                            <i class="fa-solid fa-arrow-right-to-bracket"></i> Verify & Access Platform
-                        </button>
-                    </div>
-                </form>
-
-                <div class="login-footer-actions">
-                    <a href="#" onclick="backToAlumniStep1(event)">
-                        <i class="fa-solid fa-arrow-left"></i> Change Alumni Account
-                    </a>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- ========================================== -->
-        <!-- SECTION 3: ADMIN LOGIN SECTION             -->
+        <!-- SECTION 2: FACULTY & ADMIN LOGIN SECTION   -->
         <!-- ========================================== -->
         <div id="portal-admin-container" style="display:none;">
             
-            <!-- Admin Step 1: Credentials -->
+            <!-- Admin/Faculty Step 1: Credentials -->
             <div id="admin-step-1" class="step-transition">
                 <div class="login-header">
                     <div class="login-icon-box icon-admin">
                         <i class="fa-solid fa-user-shield"></i>
                     </div>
-                    <h1 class="login-title">Faculty Control Portal</h1>
-                    <p class="login-subtitle">Sign in to manage student cohorts, placements, and question banks</p>
+                    <h1 class="login-title" id="admin-portal-heading">Faculty &amp; Admin Portal</h1>
+                    <p class="login-subtitle" id="admin-portal-subtext">Sign in as Faculty to audit student resume analyses, or as Master Admin</p>
+                </div>
+
+                <!-- Role Mode Selector (Faculty vs Master Admin) -->
+                <div style="display:flex; background:#F1F5F9; padding:4px; border-radius:12px; margin-bottom:1.25rem; border:1px solid #E2E8F0; gap:4px;">
+                    <button type="button" id="role-mode-faculty" onclick="setAdminLoginMode('faculty')" style="flex:1; padding:0.5rem; border:none; border-radius:9px; font-size:0.82rem; font-weight:700; cursor:pointer; background:linear-gradient(135deg,#6366F1,#4F46E5); color:#FFFFFF; box-shadow:0 2px 8px rgba(99,102,241,0.28); transition:all 0.2s;">
+                        <i class="fa-solid fa-chalkboard-user"></i> Faculty Login
+                    </button>
+                    <button type="button" id="role-mode-admin" onclick="setAdminLoginMode('admin')" style="flex:1; padding:0.5rem; border:none; border-radius:9px; font-size:0.82rem; font-weight:700; cursor:pointer; background:transparent; color:#64748B; transition:all 0.2s;">
+                        <i class="fa-solid fa-user-shield"></i> Master Admin
+                    </button>
                 </div>
 
                 <form id="admin-login-form" onsubmit="handleAdminStep1(event)">
+                    <input type="hidden" id="admin-login-mode" value="faculty">
                     <div class="form-group mb-3">
-                        <label class="form-label" for="login-username">
-                            <i class="fa-solid fa-user"></i> Faculty Username
+                        <label class="form-label" for="login-username" id="login-username-label">
+                            <i class="fa-solid fa-id-badge"></i> Faculty Username / Emp ID / Email
                         </label>
                         <input 
                             type="text" 
                             id="login-username" 
                             class="form-input" 
-                            placeholder="Enter faculty username" 
+                            placeholder="e.g. faculty or FAC-2025-081" 
                             required 
                             autocomplete="username"
                         >
@@ -760,7 +649,7 @@
                             type="password" 
                             id="login-password" 
                             class="form-input" 
-                            placeholder="Enter faculty password" 
+                            placeholder="Enter password" 
                             required 
                             autocomplete="current-password"
                         >
@@ -774,29 +663,29 @@
                 </form>
             </div>
 
-            <!-- Admin Step 2: 2FA Master Security Key -->
+            <!-- Admin/Faculty Step 2: 2FA Security Key -->
             <div id="admin-step-2" class="step-transition" style="display:none;">
                 <div class="login-header">
                     <div class="login-icon-box icon-admin">
-                        <i class="fa-solid fa-shield-check"></i>
+                        <i class="fa-solid fa-shield-halved"></i>
                     </div>
-                    <h1 class="login-title">Faculty 2FA Security</h1>
-                    <p class="login-subtitle">Enter the Master 2FA Security Key to unlock faculty access</p>
+                    <h1 class="login-title" id="admin-2fa-title">Faculty 2FA Security</h1>
+                    <p class="login-subtitle" id="admin-2fa-subtitle">Enter your 2FA Security Key to unlock portal access</p>
                 </div>
 
                 <div class="security-banner-2fa">
                     <div style="font-size:0.88rem; color:var(--text-secondary);">
-                        <i class="fa-solid fa-shield-virus text-purple"></i> <strong>Master 2FA Authorization Required</strong>
+                        <i class="fa-solid fa-shield-virus text-purple"></i> <strong>2FA Authorization Required</strong>
                     </div>
-                    <div style="font-size:0.82rem; color:var(--text-primary); margin-top:0.25rem;">
-                        Please enter the Master 2FA Security Key below to authorize console access.
+                    <div id="admin-2fa-banner-msg" style="font-size:0.82rem; color:var(--text-primary); margin-top:0.25rem;">
+                        Please enter your assigned 2FA Security Key below to authorize console access.
                     </div>
                 </div>
 
                 <form id="admin-2fa-form" onsubmit="handleAdminVerify2FA(event)">
                     <div class="form-group">
                         <label class="form-label" style="text-align:center; display:block;">
-                            <i class="fa-solid fa-lock-open"></i> Enter 2FA Master Security Key
+                            <i class="fa-solid fa-lock-open"></i> Enter 2FA Security Key
                         </label>
                         <input 
                             type="password" 
@@ -811,14 +700,14 @@
 
                     <div class="btn-center-wrapper">
                         <button type="submit" class="btn btn-primary btn-center-action" id="login-btn-2" style="background:linear-gradient(135deg,#6366F1,#4F46E5);">
-                            <i class="fa-solid fa-lock-open"></i> Verify & Access Faculty Console
+                            <i class="fa-solid fa-lock-open"></i> Verify &amp; Access Console
                         </button>
                     </div>
                 </form>
 
                 <div class="login-footer-actions">
                     <a href="#" onclick="backToAdminStep1(event)">
-                        <i class="fa-solid fa-arrow-left"></i> Change Faculty Account
+                        <i class="fa-solid fa-arrow-left"></i> Change Account
                     </a>
                 </div>
             </div>
@@ -848,34 +737,27 @@ async function safeJsonFetch(response) {
 </script>
 <script>
         // ----------------------------------------------------
-        // 3-WAY PORTAL SWITCHER LOGIC
+        // 2-WAY PORTAL SWITCHER LOGIC
         // ----------------------------------------------------
         function selectPortalTab(type) {
             const btnStudent = document.getElementById('tab-btn-student');
-            const btnAlumni = document.getElementById('tab-btn-alumni');
             const btnAdmin = document.getElementById('tab-btn-admin');
             const contStudent = document.getElementById('portal-student-container');
-            const contAlumni = document.getElementById('portal-alumni-container');
             const contAdmin = document.getElementById('portal-admin-container');
 
             // Reset all
             btnStudent.className = 'portal-tab-btn tab-student';
-            btnAlumni.className = 'portal-tab-btn tab-alumni';
             btnAdmin.className = 'portal-tab-btn tab-admin';
             contStudent.style.display = 'none';
-            contAlumni.style.display = 'none';
             contAdmin.style.display = 'none';
 
-            if (type === 'alumni') {
-                btnAlumni.className = 'portal-tab-btn active tab-alumni';
-                contAlumni.style.display = 'block';
-                document.getElementById('alumni-identifier').focus();
-                window.history.replaceState({}, '', '/student/login?role=alumni');
-            } else if (type === 'admin') {
+            if (type === 'admin') {
                 btnAdmin.className = 'portal-tab-btn active tab-admin';
                 contAdmin.style.display = 'block';
                 document.getElementById('login-username').focus();
-                window.history.replaceState({}, '', '/admin');
+                if (!window.location.pathname.includes('faculty')) {
+                    window.history.replaceState({}, '', '/admin');
+                }
             } else {
                 btnStudent.className = 'portal-tab-btn active tab-student';
                 contStudent.style.display = 'block';
@@ -894,12 +776,51 @@ async function safeJsonFetch(response) {
             const params = new URLSearchParams(window.location.search);
             if (path.includes('admin') || path.includes('faculty') || params.get('role') === 'admin' || params.get('role') === 'faculty') {
                 selectPortalTab('admin');
-            } else if (params.get('role') === 'alumni' || path.includes('alumni')) {
-                selectPortalTab('alumni');
+                if (path.includes('admin') || params.get('role') === 'admin') {
+                    setAdminLoginMode('admin');
+                } else {
+                    setAdminLoginMode('faculty');
+                }
             } else {
                 selectPortalTab('student');
             }
         });
+
+        function setAdminLoginMode(mode) {
+            const modeInput = document.getElementById('admin-login-mode');
+            const btnFac = document.getElementById('role-mode-faculty');
+            const btnAdm = document.getElementById('role-mode-admin');
+            const heading = document.getElementById('admin-portal-heading');
+            const subtext = document.getElementById('admin-portal-subtext');
+            const lbl = document.getElementById('login-username-label');
+            const inp = document.getElementById('login-username');
+            if (!modeInput || !btnFac || !btnAdm) return;
+
+            modeInput.value = mode;
+            if (mode === 'admin') {
+                btnAdm.style.background = 'linear-gradient(135deg,#6366F1,#4F46E5)';
+                btnAdm.style.color = '#FFFFFF';
+                btnAdm.style.boxShadow = '0 2px 8px rgba(99,102,241,0.28)';
+                btnFac.style.background = 'transparent';
+                btnFac.style.color = '#64748B';
+                btnFac.style.boxShadow = 'none';
+                if (heading) heading.textContent = 'Master Admin Portal';
+                if (subtext) subtext.textContent = 'Sign in with Master Admin credentials to manage cohorts, faculty & reports';
+                if (lbl) lbl.innerHTML = '<i class="fa-solid fa-user-shield"></i> Admin Username';
+                if (inp) inp.placeholder = 'Enter admin username (e.g. admin)';
+            } else {
+                btnFac.style.background = 'linear-gradient(135deg,#6366F1,#4F46E5)';
+                btnFac.style.color = '#FFFFFF';
+                btnFac.style.boxShadow = '0 2px 8px rgba(99,102,241,0.28)';
+                btnAdm.style.background = 'transparent';
+                btnAdm.style.color = '#64748B';
+                btnAdm.style.boxShadow = 'none';
+                if (heading) heading.textContent = 'Faculty Portal';
+                if (subtext) subtext.textContent = 'Sign in to access all students\' complete resume analysis history & downloads';
+                if (lbl) lbl.innerHTML = '<i class="fa-solid fa-id-badge"></i> Faculty Username / Emp ID / Email';
+                if (inp) inp.placeholder = 'e.g. faculty or FAC-2025-081';
+            }
+        }
 
         // ----------------------------------------------------
         // 1. STUDENT LOGIN HANDLERS
@@ -994,101 +915,13 @@ async function safeJsonFetch(response) {
         }
 
         // ----------------------------------------------------
-        // 2. ALUMNI LOGIN HANDLERS
-        // ----------------------------------------------------
-        async function handleAlumniStep1(e) {
-            e.preventDefault();
-            const identifier = document.getElementById('alumni-identifier').value.trim();
-            const password = document.getElementById('alumni-password').value.trim();
-            const btn = document.getElementById('alumni-btn-1');
-
-            if (!identifier || !password) {
-                showToast('Please enter Alumni User ID and Password.', 'error');
-                return;
-            }
-
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Checking credentials...';
-
-            try {
-                const res = await fetch('/api/alumni/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ identifier, password })
-                });
-
-                const data = await safeJsonFetch(res);
-                if (res.ok && data.require_2fa) {
-                    showToast(`Credentials verified for ${data.alumni_name}! Please enter 2FA security key.`, 'success');
-                    document.getElementById('alumni-step-1').style.display = 'none';
-                    document.getElementById('alumni-step-2').style.display = 'block';
-                    document.getElementById('alumni-otp-input').value = '';
-                    document.getElementById('alumni-otp-input').focus();
-                } else {
-                    showToast(data.error || 'Invalid Alumni ID or Password.', 'error');
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fa-solid fa-arrow-right"></i> Verify Credentials';
-                }
-            } catch (err) {
-                showToast('Connection error: ' + err.message, 'error');
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-arrow-right"></i> Verify Credentials';
-            }
-        }
-
-        async function handleAlumniVerify2FA(e) {
-            e.preventDefault();
-            const code = document.getElementById('alumni-otp-input').value.trim();
-            const btn = document.getElementById('alumni-btn-2');
-
-            if (!code) {
-                showToast('Please enter your 2FA Security Key.', 'error');
-                return;
-            }
-
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Authorizing 2FA...';
-
-            try {
-                const res = await fetch('/api/alumni/verify-2fa', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ code })
-                });
-
-                const data = await safeJsonFetch(res);
-                if (res.ok && data.success) {
-                    showToast('2FA Verified! Welcome to the Alumni Portal...', 'success');
-                    setTimeout(() => {
-                        window.location.href = data.redirect_url || '/alumni/profile';
-                    }, 600);
-                } else {
-                    showToast(data.error || 'Incorrect 2FA code. Please check and try again.', 'error');
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> Verify & Access Platform';
-                }
-            } catch (err) {
-                showToast('Network error: ' + err.message, 'error');
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket"></i> Verify & Access Platform';
-            }
-        }
-
-        function backToAlumniStep1(e) {
-            if (e) e.preventDefault();
-            document.getElementById('alumni-step-2').style.display = 'none';
-            document.getElementById('alumni-step-1').style.display = 'block';
-            document.getElementById('alumni-btn-1').disabled = false;
-            document.getElementById('alumni-btn-1').innerHTML = '<i class="fa-solid fa-arrow-right"></i> Verify Credentials';
-        }
-
-        // ----------------------------------------------------
-        // 3. ADMIN LOGIN HANDLERS
+        // 2. FACULTY & ADMIN LOGIN HANDLERS
         // ----------------------------------------------------
         async function handleAdminStep1(e) {
             e.preventDefault();
             const username = document.getElementById('login-username').value.trim();
             const password = document.getElementById('login-password').value.trim();
+            const loginMode = document.getElementById('admin-login-mode')?.value || 'faculty';
             const btn = document.getElementById('login-btn-1');
 
             if (!username || !password) {
@@ -1103,12 +936,24 @@ async function safeJsonFetch(response) {
                 const res = await fetch('/api/admin/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, password })
+                    body: JSON.stringify({ username, password, login_mode: loginMode })
                 });
 
                 const data = await safeJsonFetch(res);
                 if (res.ok && data.require_2fa) {
-                    showToast('Faculty credentials verified! Please enter the 2FA Master Key.', 'success');
+                    const isAdm = data.login_role === 'admin';
+                    const t2fa = document.getElementById('admin-2fa-title');
+                    const s2fa = document.getElementById('admin-2fa-subtitle');
+                    const b2fa = document.getElementById('admin-2fa-banner-msg');
+                    if (t2fa) t2fa.textContent = isAdm ? 'Master Admin 2FA Security' : 'Faculty 2FA Security';
+                    if (s2fa) s2fa.textContent = isAdm
+                        ? 'Enter the Master 2FA Security Key to unlock admin access'
+                        : `Enter 2FA Security Key for ${data.account_name || 'Faculty'}`;
+                    if (b2fa) b2fa.textContent = isAdm
+                        ? 'Please enter the Master 2FA Security Key below to authorize console access.'
+                        : 'Please enter your Faculty 2FA Security Key to view student resume histories.';
+
+                    showToast(data.message || 'Credentials verified! Enter 2FA key.', 'success');
                     document.getElementById('admin-step-1').style.display = 'none';
                     document.getElementById('admin-step-2').style.display = 'block';
                     document.getElementById('admin-otp-input').value = '';
@@ -1147,7 +992,10 @@ async function safeJsonFetch(response) {
 
                 const data = await safeJsonFetch(res);
                 if (res.ok && data.success) {
-                    showToast('2FA Master Key Verified! Redirecting...', 'success');
+                    if (window.PlatformSecurity) window.PlatformSecurity.unlockSession();
+                    localStorage.removeItem('hard_refresh_lockout');
+                    sessionStorage.removeItem('hard_refresh_lockout');
+                    showToast(data.message || '2FA Verified! Redirecting...', 'success');
                     setTimeout(() => {
                         window.location.href = data.redirect_url || '/admin';
                     }, 600);

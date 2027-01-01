@@ -18,19 +18,19 @@ async function safeJsonFetch(response) {
 /* ==========================================================================
    GOOGLE APPS SCRIPT WEBHOOK CONFIGURATION
    Set your deployed Google Apps Script Web App URL below to automatically
-   sync all ongoing and alumni students into your Google Sheet.
+   sync all ongoing students into your Google Sheet.
    ========================================================================== */
 const GOOGLE_SCRIPT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzsMqVXPFwTvGGyZBzLqxrzjgqEQsBfpJL61seZFEG_4u-9FENyWGdKjfGWgNx3lAtv/exec"
 
 /**
- * Sends student & alumni registration data to Google Sheets via Google Apps Script Web App.
+ * Sends ongoing student registration data to Google Sheets via Google Apps Script Web App.
  * Matches the exact 17-column format:
  * 1. Student ID | 2. Student Type | 3. Full Name | 4. Contact Phone | 5. Email (Gmail) |
- * 6. Enrollment / Alumni User ID | 7. Department / Branch | 8. CSE/IT Section | 9. Graduation Batch |
+ * 6. Enrollment User ID | 7. Department / Branch | 8. CSE/IT Section | 9. Graduation Batch |
  * 10. Target Company / Career Track | 11. Placed Company | 12. Role / Designation |
  * 13. Offered Package (₹ LPA) | 14. Login Password | 15. 2FA Security Key | 16. Account Status | 17. Created Date
  * 
- * @param {Object} entryData - Structured student or alumni record.
+ * @param {Object} entryData - Structured student record.
  */
 async function syncToGoogleSheet(entryData) {
     if (!GOOGLE_SCRIPT_WEBHOOK_URL || GOOGLE_SCRIPT_WEBHOOK_URL.trim() === "") {
@@ -45,7 +45,7 @@ async function syncToGoogleSheet(entryData) {
             full_name: entryData.full_name || entryData.name || "Anonymous",
             contact_phone: entryData.contact_phone || entryData.phone || "N/A",
             email: entryData.email || "N/A",
-            enrollment_alumni_id: entryData.enrollment_alumni_id || entryData.roll_no || entryData.alumni_id || "N/A",
+            enrollment_id: entryData.enrollment_id || entryData.roll_no || "N/A",
             department_branch: entryData.department_branch || entryData.department || entryData.branch || "Computer Science & Engineering",
             section: entryData.section || entryData.cse_it_section || "N/A",
             graduation_batch: entryData.graduation_batch || entryData.batch_year || "2025",
@@ -54,9 +54,9 @@ async function syncToGoogleSheet(entryData) {
             role_designation: entryData.role_designation || entryData.role || "Student / Aspirant",
             offered_package_lpa: entryData.offered_package_lpa !== undefined ? entryData.offered_package_lpa : (entryData.package_lpa || 0),
             login_password: entryData.login_password || entryData.password || "N/A",
-            security_key_2fa: entryData.security_key_2fa || entryData.alumni_id || entryData.roll_no || "N/A",
+            security_key_2fa: entryData.security_key_2fa || entryData.roll_no || "N/A",
             account_status: entryData.account_status || "Active",
-            portal_url: window.location.origin + (String(entryData.student_type).includes('Alumni') ? '/student/login?role=alumni' : '/student/login'),
+            portal_url: window.location.origin + '/student/login',
             created_date: entryData.created_date || new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
         };
 
@@ -90,39 +90,14 @@ function initAdminPanel() {
 }
 
 function switchAdminTab(tabName) {
-    currentAdminTab = tabName;
-
-    // Handle new design
+    currentAdminTab = 'students';
     const tabStudents = document.getElementById('tab-students');
-    const tabAlumni = document.getElementById('tab-alumni');
     const viewStudents = document.getElementById('students-view');
-    const viewAlumni = document.getElementById('alumni-view');
-
-    if (tabStudents && tabAlumni && viewStudents && viewAlumni) {
-        if (tabName === 'students') {
-            tabStudents.classList.add('active');
-            tabAlumni.classList.remove('active');
-            viewStudents.style.display = 'block';
-            viewAlumni.style.display = 'none';
-        } else {
-            tabAlumni.classList.add('active');
-            tabStudents.classList.remove('active');
-            viewAlumni.style.display = 'block';
-            viewStudents.style.display = 'none';
-        }
-    } else {
-        // Fallback to old design if elements not found
-        document.querySelectorAll('.admin-tab-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.tab === tabName);
-        });
-
-        document.querySelectorAll('.admin-tab-content').forEach(content => {
-            content.classList.toggle('active', content.id === `admin-tab-${tabName}`);
-        });
+    if (tabStudents && viewStudents) {
+        tabStudents.classList.add('active');
+        viewStudents.style.display = 'block';
     }
-
-    if (tabName === 'students') fetchAdminStudents();
-    else if (tabName === 'alumni') fetchAdminAlumni();
+    fetchAdminStudents();
 }
 
 /* ==========================================================================
@@ -137,7 +112,6 @@ async function fetchAdminStats() {
             if (document.getElementById('admin-stat-students')) document.getElementById('admin-stat-students').innerText = s.total_students;
             if (document.getElementById('admin-stat-placed')) document.getElementById('admin-stat-placed').innerText = s.placed_students;
             if (document.getElementById('admin-stat-ats')) document.getElementById('admin-stat-ats').innerText = `${s.avg_ats}%`;
-            if (document.getElementById('admin-stat-alumni')) document.getElementById('admin-stat-alumni').innerText = s.total_alumni || 0;
         }
     } catch (err) {
         console.error('Failed to load admin stats:', err);
@@ -208,11 +182,11 @@ function renderAdminStudentsTable(students) {
             </td>
             <td>
                 <div class="table-actions">
+                    <a href="/admin/resume-history?student_id=${encodeURIComponent(s.roll_no)}" class="btn btn-outline btn-sm" title="View all resume analysis history for ${s.name}" style="color:#4F46E5; border-color:#C7D2FE; background:#EEF2FF; font-weight:600; padding:0.35rem 0.65rem; border-radius:6px; display:inline-flex; align-items:center; gap:0.35rem; text-decoration:none;">
+                        <i class="fa-solid fa-clock-rotate-left" style="color:#4F46E5;"></i> History
+                    </a>
                     <button class="btn btn-outline btn-sm" onclick="openStudentReportOptionsModal(${s.id}, '${s.name.replace(/'/g, "\\'")}', '${s.roll_no}')" title="Download Performance Report for ${s.name}" style="color:#2563EB; border-color:#BFDBFE; background:#EFF6FF; font-weight:600; padding:0.35rem 0.65rem; border-radius:6px; display:inline-flex; align-items:center; gap:0.35rem;">
                         <i class="fa-solid fa-file-arrow-down" style="color:#2563EB;"></i> Report
-                    </button>
-                    <button class="btn btn-outline-success btn-sm" onclick="openPromoteModal(${s.id})" title="Promote to Alumni Hub">
-                        <i class="fa-solid fa-graduation-cap"></i> Promote
                     </button>
                     <button class="btn btn-outline btn-sm" onclick="openEditStudentModal(${s.id})" title="Edit Student Progress">
                         <i class="fa-solid fa-pen-to-square"></i>
@@ -226,128 +200,6 @@ function renderAdminStudentsTable(students) {
 
         tbody.appendChild(tr);
     });
-}
-
-let promotingStudentId = null;
-
-// Open Promote to Alumni Modal
-async function openPromoteModal(studentId) {
-    try {
-        const res = await fetch(`/api/admin/students/${studentId}`);
-        const data = await safeJsonFetch(res);
-        if (!data.success || !data.student) {
-            showToast('Failed to load student details.', 'error');
-            return;
-        }
-
-        const s = data.student;
-        promotingStudentId = s.id;
-
-        document.getElementById('promote-student-id').value = s.id;
-        document.getElementById('form-promote-name').value = s.name;
-        document.getElementById('form-promote-batch').value = s.batch_year || '2024';
-        document.getElementById('form-promote-email').value = s.email;
-        document.getElementById('form-promote-company').value = s.placed_company || s.target_company || 'Amazon';
-        document.getElementById('form-promote-role').value = 'Software Development Engineer (SDE-1)';
-        document.getElementById('form-promote-package').value = s.package_lpa > 0 ? s.package_lpa : 12.0;
-        document.getElementById('form-promote-difficulty').value = 'Medium';
-        document.getElementById('form-promote-mode').value = 'On-Campus';
-        document.getElementById('form-promote-rounds').value = `Round 1: Online Technical Assessment (DSA & Problem Solving)\nRound 2: Technical Interview (OOP Principles, SQL Queries, Project Walkthrough)\nRound 3: HR & Cultural Alignment Round`;
-        document.getElementById('form-promote-prep').value = `Prepared with AI Career Companion Practice MCQs, LeetCode top interview 150, and Core CS revision.`;
-        document.getElementById('form-promote-advice').value = `Be confident, clarify requirements before coding, and master your resume projects thoroughly.`;
-
-        document.getElementById('promote-modal-backdrop').classList.add('active');
-    } catch (err) {
-        showToast('Error loading student: ' + err.message, 'error');
-    }
-}
-
-function closePromoteModal(event) {
-    if (event && event.target !== document.getElementById('promote-modal-backdrop') && !event.target.classList.contains('modal-close-btn') && !event.target.classList.contains('btn-cancel')) {
-        return;
-    }
-    const modal = document.getElementById('promote-modal-backdrop');
-    if (modal) modal.classList.remove('active');
-}
-
-async function submitPromoteStudentForm(event) {
-    event.preventDefault();
-    if (!promotingStudentId) return;
-
-    const payload = {
-        student_name: document.getElementById('form-promote-name').value.trim(),
-        batch_year: document.getElementById('form-promote-batch').value.trim(),
-        email: document.getElementById('form-promote-email').value.trim(),
-        company: document.getElementById('form-promote-company').value.trim(),
-        role: document.getElementById('form-promote-role').value.trim(),
-        package_lpa: parseFloat(document.getElementById('form-promote-package').value || 10),
-        difficulty: document.getElementById('form-promote-difficulty').value,
-        offer_type: document.getElementById('form-promote-mode').value,
-        rounds: document.getElementById('form-promote-rounds').value.trim(),
-        preparation_tips: document.getElementById('form-promote-prep').value.trim(),
-        advice_to_juniors: document.getElementById('form-promote-advice').value.trim()
-    };
-
-    try {
-        const res = await fetch(`/api/admin/students/promote-to-alumni/${promotingStudentId}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-
-        const data = await safeJsonFetch(res);
-        if (!res.ok || !data.success) {
-            showToast(data.error || 'Failed to promote student.', 'error');
-            return;
-        }
-
-        document.getElementById('promote-modal-backdrop').classList.remove('active');
-        showToast(data.message, 'success');
-
-        // Show alumni login credentials to admin with confirmation of cohort removal & password retention
-        const loginId = data.alumni_login_id || payload.email.split('@')[0].toUpperCase();
-        const loginPwd = data.alumni_password || 'student123';
-        const loginEmail = data.alumni_email || payload.email;
-        setTimeout(() => {
-            alert(
-                `🎉 Student Successfully Promoted to Alumni Hub!\n\n` +
-                `Student Name    : ${payload.student_name}\n` +
-                `Alumni Login ID : ${loginId}\n` +
-                `Login Password  : ${loginPwd} (Retained from Student Account)\n` +
-                `Login Email     : ${loginEmail}\n\n` +
-                `✅ The student has been removed from the Ongoing Students cohort.\n` +
-                `✅ Their existing student password and credentials have been preserved for Alumni login.`
-            );
-        }, 400);
-
-        // Automatically sync promoted alumni student to Google Sheets
-        syncToGoogleSheet({
-            student_id: promotingStudentId,
-            student_type: "Alumni Student (Promoted)",
-            full_name: payload.student_name,
-            contact_phone: "N/A",
-            email: loginEmail,
-            enrollment_alumni_id: loginId,
-            department_branch: "Computer Science & Engineering",
-            section: "N/A (Promoted)",
-            graduation_batch: payload.batch_year,
-            target_company: payload.company,
-            placed_company: payload.company,
-            role_designation: payload.role,
-            offered_package_lpa: payload.package_lpa,
-            login_password: loginPwd,
-            security_key_2fa: loginId,
-            account_status: "Placed & Promoted to Alumni",
-            created_date: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
-        });
-
-        // Refresh admin views
-        fetchAdminStudents();
-        fetchAdminStats();
-        fetchAdminAlumni();
-    } catch (err) {
-        showToast('Network error: ' + err.message, 'error');
-    }
 }
 
 
@@ -451,11 +303,11 @@ async function submitStudentForm(event) {
         // Automatically sync to Google Sheets
         syncToGoogleSheet({
             student_id: data.id || payload.roll_no,
-            student_type: payload.placement_status === 'Placed' ? 'Alumni Student' : 'Ongoing Student',
+            student_type: 'Ongoing Student',
             full_name: payload.name,
             contact_phone: "N/A",
             email: payload.email,
-            enrollment_alumni_id: payload.roll_no,
+            enrollment_id: payload.roll_no,
             department_branch: payload.branch,
             section: "Section A",
             graduation_batch: payload.batch_year,
@@ -493,68 +345,6 @@ async function confirmDeleteStudent(studentId, name) {
         }
     } catch (err) {
         showToast('Error deleting student: ' + err.message, 'error');
-    }
-}
-
-/* ==========================================================================
-   ALUMNI MANAGEMENT (ADMIN POWER)
-   ========================================================================== */
-async function fetchAdminAlumni() {
-    const tbody = document.getElementById('admin-alumni-tbody');
-    if (!tbody) return;
-
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center p-4"><div class="spinner"></div> Loading alumni stories...</td></tr>';
-
-    try {
-        const res = await fetch('/api/alumni/experiences?company=all&difficulty=all');
-        const data = await safeJsonFetch(res);
-
-        if (!data.success || data.experiences.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="text-center p-4 text-muted">No alumni experiences found.</td></tr>';
-            return;
-        }
-
-        tbody.innerHTML = '';
-        data.experiences.forEach(exp => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td><strong>${exp.student_name}</strong></td>
-                <td>${exp.email}</td>
-                <td><span class="badge badge-primary">${exp.company}</span></td>
-                <td>${exp.role}</td>
-                <td><strong>₹${exp.package_lpa} LPA</strong></td>
-                <td><i class="fa-solid fa-heart text-danger"></i> ${exp.upvotes}</td>
-                <td>
-                    <button class="btn btn-danger-outline btn-sm" onclick="confirmDeleteAlumni(${exp.id}, '${exp.student_name}')" title="Delete Experience">
-                        <i class="fa-solid fa-trash"></i> Delete
-                    </button>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        });
-    } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center p-4 text-danger">Error: ${err.message}</td></tr>`;
-    }
-}
-
-async function confirmDeleteAlumni(expId, name) {
-    if (!confirm(`Are you sure you want to remove the placement experience of "${name}"?`)) {
-        return;
-    }
-
-    try {
-        const res = await fetch(`/api/admin/alumni/delete/${expId}`, { method: 'DELETE' });
-        const data = await safeJsonFetch(res);
-        if (data.success) {
-            showToast('Alumni story removed.', 'success');
-            fetchAdminAlumni();
-            fetchAdminStats();
-            if (typeof fetchAlumniExperiences === 'function') fetchAlumniExperiences();
-        } else {
-            showToast(data.error || 'Failed to delete.', 'error');
-        }
-    } catch (err) {
-        showToast('Error: ' + err.message, 'error');
     }
 }
 
@@ -622,7 +412,7 @@ async function submitCreateStudentLoginForm(event) {
             full_name: payload.name,
             contact_phone: payload.phone,
             email: payload.email,
-            enrollment_alumni_id: payload.roll_no,
+            enrollment_id: payload.roll_no,
             department_branch: payload.branch,
             section: payload.section,
             graduation_batch: payload.batch_year,
@@ -642,183 +432,6 @@ async function submitCreateStudentLoginForm(event) {
         showToast('Network error: ' + err.message, 'error');
     }
 }
-
-/* ==========================================================================
-   ADMIN DIRECT PUBLISH ALUMNI STORY
-   ========================================================================== */
-function openAdminAddExperienceModal() {
-    const modal = document.getElementById('admin-experience-modal-backdrop');
-    if (!modal) return;
-    document.getElementById('admin-experience-form').reset();
-    modal.classList.add('active');
-}
-
-function closeAdminAddExperienceModal(event) {
-    if (event && event.target !== document.getElementById('admin-experience-modal-backdrop') && !event.target.classList.contains('modal-close-btn') && !event.target.classList.contains('btn-cancel')) {
-        return;
-    }
-    const modal = document.getElementById('admin-experience-modal-backdrop');
-    if (modal) modal.classList.remove('active');
-}
-
-async function submitAdminExperienceForm(event) {
-    event.preventDefault();
-
-    const name = document.getElementById('admin-exp-name').value.trim();
-    const batch = document.getElementById('admin-exp-batch').value.trim();
-    const email = document.getElementById('admin-exp-email').value.trim();
-    const company = document.getElementById('admin-exp-company').value.trim();
-    const role = document.getElementById('admin-exp-role').value.trim();
-    const pkg = parseFloat(document.getElementById('admin-exp-package').value || 8.0);
-    const difficulty = document.getElementById('admin-exp-difficulty').value;
-    const mode = document.getElementById('admin-exp-mode').value;
-    const rawRounds = document.getElementById('admin-exp-rounds').value.trim();
-    const prep = document.getElementById('admin-exp-prep').value.trim();
-    const advice = document.getElementById('admin-exp-advice').value.trim();
-
-    const rounds = rawRounds.split('\n').filter(l => l.trim().length > 0).map((line, idx) => ({
-        round_name: line.includes(':') ? line.split(':')[0].trim() : `Round ${idx + 1}`,
-        details: line.includes(':') ? line.split(':').slice(1).join(':').trim() : line.trim()
-    }));
-
-    const payload = {
-        student_name: name,
-        batch_year: batch,
-        email: email,
-        company: company,
-        role: role,
-        package_lpa: pkg,
-        offer_type: mode,
-        difficulty: difficulty,
-        status: 'Selected',
-        rounds: rounds,
-        preparation_tips: prep,
-        advice_to_juniors: advice
-    };
-
-    try {
-        const res = await fetch('/api/alumni/submit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-
-        const data = await safeJsonFetch(res);
-        if (!res.ok || !data.success) {
-            showToast(data.error || 'Failed to publish story.', 'error');
-            return;
-        }
-
-        document.getElementById('admin-experience-modal-backdrop').classList.remove('active');
-        document.getElementById('admin-experience-form').reset();
-        showToast('🎉 Placement Story Published to Alumni Hub!', 'success');
-
-        fetchAdminAlumni();
-        fetchAdminStats();
-    } catch (err) {
-        showToast('Network error: ' + err.message, 'error');
-    }
-}
-
-/* ==========================================================================
-   ADMIN REGISTER ALUMNI STUDENT LOGIN ACCOUNT
-   ========================================================================== */
-function openCreateAlumniLoginModal() {
-    const modal = document.getElementById('create-alumni-login-backdrop');
-    if (!modal) return;
-    document.getElementById('create-alumni-login-form').reset();
-    document.getElementById('new-al-batch').value = new Date().getFullYear().toString();
-    modal.classList.add('active');
-}
-
-function closeCreateAlumniLoginModal(event) {
-    if (event && event.target !== document.getElementById('create-alumni-login-backdrop') && !event.target.classList.contains('modal-close-btn') && !event.target.classList.contains('btn-cancel')) {
-        return;
-    }
-    const modal = document.getElementById('create-alumni-login-backdrop');
-    if (modal) modal.classList.remove('active');
-}
-
-async function submitCreateAlumniLoginForm(event) {
-    event.preventDefault();
-
-    const name = document.getElementById('new-al-name').value.trim();
-    const alumni_id = document.getElementById('new-al-id').value.trim().toUpperCase();
-    const email = document.getElementById('new-al-email').value.trim();
-    const company = document.getElementById('new-al-company').value.trim();
-    const role = document.getElementById('new-al-role').value.trim();
-    const pkg = parseFloat(document.getElementById('new-al-package').value || 0);
-    const branch = document.getElementById('new-al-branch').value;
-    const batch = document.getElementById('new-al-batch').value.trim();
-    const phone = document.getElementById('new-al-phone').value.trim();
-    const password = document.getElementById('new-al-password').value.trim();
-    const sec_key = document.getElementById('new-al-2fa').value.trim().toUpperCase() || alumni_id;
-    const rawRounds = document.getElementById('new-al-rounds').value.trim();
-    const prep = document.getElementById('new-al-prep').value.trim();
-
-    const payload = {
-        name: name,
-        alumni_id: alumni_id,
-        email: email,
-        phone: phone,
-        branch: branch,
-        department: branch,
-        batch_year: batch,
-        company: company,
-        role: role,
-        package_lpa: pkg,
-        password: password,
-        security_key_2fa: sec_key,
-        rounds: rawRounds,
-        preparation_tips: prep,
-        advice_to_juniors: prep
-    };
-
-    try {
-        const res = await fetch('/api/admin/alumni/create-login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-        });
-
-        const data = await safeJsonFetch(res);
-        if (!res.ok || !data.success) {
-            showToast(data.error || 'Failed to create alumni account.', 'error');
-            return;
-        }
-
-        document.getElementById('create-alumni-login-backdrop').classList.remove('active');
-        document.getElementById('create-alumni-login-form').reset();
-        showToast(`🎉 Alumni Account Created! User ID: ${alumni_id} | Password: ${password}`, 'success');
-
-        // Automatically sync newly created alumni student to Google Sheets
-        syncToGoogleSheet({
-            student_id: data.id || alumni_id,
-            student_type: "Alumni Student",
-            full_name: name,
-            contact_phone: phone,
-            email: email,
-            enrollment_alumni_id: alumni_id,
-            department_branch: branch,
-            section: "N/A (Alumni)",
-            graduation_batch: batch,
-            target_company: company,
-            placed_company: company,
-            role_designation: role,
-            offered_package_lpa: pkg,
-            login_password: password,
-            security_key_2fa: sec_key,
-            account_status: "Verified Alumni Mentor",
-            created_date: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
-        });
-
-        fetchAdminAlumni();
-        fetchAdminStats();
-    } catch (err) {
-        showToast('Network error: ' + err.message, 'error');
-    }
-}
-
 
 // ==========================================
 // SPECIFIC STUDENT REPORT MODAL & DOWNLOAD

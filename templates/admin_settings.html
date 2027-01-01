@@ -78,7 +78,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 2rem;
+            padding: 0 1.25rem;
+            gap: 0.75rem;
             position: fixed;
             top: 0;
             left: 0;
@@ -90,7 +91,7 @@
         .admin-nav-left {
             display: flex;
             align-items: center;
-            gap: 1rem;
+            gap: 0.75rem;
             width: auto;
             flex-shrink: 0;
         }
@@ -136,22 +137,27 @@
         .admin-nav-center {
             display: flex;
             align-items: center;
-            gap: 0.4rem;
+            gap: 0.2rem;
+            min-width: 0;
+            overflow-x: auto;
+            scrollbar-width: none;
         }
+        .admin-nav-center::-webkit-scrollbar { display: none; }
 
         .admin-nav-link {
-            padding: 0.55rem 0.95rem;
+            padding: 0.45rem 0.72rem;
             border-radius: 9999px;
             text-decoration: none;
             color: var(--admin-text-muted);
-            font-size: 0.85rem;
+            font-size: 0.78rem;
             font-weight: 500;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.45rem;
+            gap: 0.35rem;
             line-height: 1;
             white-space: nowrap;
+            flex-shrink: 0;
             transition: all 0.2s ease;
         }
 
@@ -981,8 +987,7 @@
             .admin-filter-bar { flex-direction: column; align-items: flex-start; }
             .admin-select { width: 100%; }
             .admin-search-wrapper { width: 100%; }
-            .admin-table { display: none; }
-            /* Add mobile cards logic if needed */
+            .admin-table-wrapper { overflow-x: auto; width: 100%; }
         }
         
     </style>
@@ -1002,7 +1007,7 @@
         </div>
         <div class="admin-nav-center">
             <a href="/admin" class="admin-nav-link"><i data-lucide="layout-dashboard"></i> Cohort Management</a>
-            <a href="/admin/alumni" class="admin-nav-link"><i data-lucide="users"></i> Alumni Records</a>
+            <a href="/admin/resume-history" class="admin-nav-link"><i data-lucide="file-search"></i> Resume History</a>
             <a href="/admin/analytics" class="admin-nav-link"><i data-lucide="bar-chart-3"></i> Placement Analytics</a>
             <a href="/faculty/profile" class="admin-nav-link"><i data-lucide="user-check"></i> Faculty Profile</a>
             <a href="/admin/settings" class="admin-nav-link active"><i data-lucide="settings"></i> Settings</a>
@@ -1090,6 +1095,43 @@
 
                 
             </div>
+
+            {% if admin_role != 'faculty' %}
+            <!-- FACULTY LOGIN ACCOUNTS MANAGEMENT (MASTER ADMIN ONLY) -->
+            <div class="admin-panel-container" style="max-width: 960px; margin: 2rem auto 0;">
+                <div class="admin-panel-header">
+                    <div class="admin-tabs">
+                        <h3 style="margin:0; font-size: 1.1rem; color: var(--admin-text-main); font-weight: 700;">
+                            <i data-lucide="user-plus" style="vertical-align:middle; margin-right:8px; color:#6366F1;"></i> Faculty Login Accounts Management
+                        </h3>
+                    </div>
+                    <button type="button" class="admin-btn-primary" onclick="openCreateFacultyModal()" style="background: linear-gradient(135deg, #6366F1, #4F46E5);">
+                        <i data-lucide="plus"></i> Add New Faculty Login
+                    </button>
+                </div>
+                <div style="padding: 1.25rem 2rem; border-bottom: 1px solid var(--admin-border); color: var(--admin-text-muted); font-size: 0.875rem;">
+                    Create dedicated Faculty logins. Faculty members can sign in via the <strong>Faculty Login</strong> portal tab to inspect all students' every analyzed resume history and download official audit PDF &amp; Excel reports.
+                </div>
+                <div class="admin-table-wrapper">
+                    <table class="admin-table" style="min-width: 720px;">
+                        <thead>
+                            <tr>
+                                <th>FACULTY NAME &amp; EMAIL</th>
+                                <th>USERNAME / EMP ID</th>
+                                <th>DEPARTMENT</th>
+                                <th>2FA KEY</th>
+                                <th>STATUS</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-faculty-tbody">
+                            <tr><td colspan="6" style="text-align:center; padding:1.5rem; color:#64748B;">Loading faculty accounts...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+
             </main>
     </div>
 
@@ -1266,258 +1308,70 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- MODAL: CREATE ALUMNI LOGIN PORTAL ACCOUNT  -->
+    <!-- MODAL: CREATE NEW FACULTY LOGIN ACCOUNT    -->
     <!-- ========================================== -->
-    <div class="modal-backdrop" id="create-alumni-login-backdrop" onclick="closeCreateAlumniLoginModal(event)">
-        <div class="modal-card" onclick="event.stopPropagation()" style="max-width:800px;">
+    <div class="modal-backdrop" id="create-faculty-modal-backdrop" onclick="closeCreateFacultyModal(event)">
+        <div class="modal-card" onclick="event.stopPropagation()" style="max-width:720px;">
             <div class="modal-header">
-                <h3><i class="fa-solid fa-user-graduate text-primary"></i> Register Alumni Student & Create Login Account</h3>
-                <button class="modal-close-btn" onclick="closeCreateAlumniLoginModal()">&times;</button>
+                <h3><i class="fa-solid fa-chalkboard-user text-primary" style="color:#6366F1;"></i> Create New Faculty Login Account</h3>
+                <button class="modal-close-btn" onclick="closeCreateFacultyModal()">&times;</button>
             </div>
-            <form id="create-alumni-login-form" onsubmit="submitCreateAlumniLoginForm(event)">
-                <p class="text-muted mb-3" style="font-size:0.88rem;">
-                    Register a placed alumni student account with credentials and 2FA. The alumni will use their <strong>Alumni User ID</strong>, <strong>Password</strong>, and <strong>2FA Security Key</strong> to access their dedicated Alumni Portal.
+            <form id="create-faculty-form" onsubmit="submitCreateFacultyForm(event)">
+                <p class="text-muted mb-3" style="font-size:0.86rem;">
+                    Grant a faculty coordinator access to all students' complete resume analysis histories and report downloads.
                 </p>
 
-                <div class="form-grid-3">
+                <div class="form-grid-2">
                     <div class="form-group">
                         <label class="form-label"><i class="fa-solid fa-user"></i> Full Name</label>
-                        <input type="text" id="new-al-name" class="form-input" placeholder="e.g. Senior Full Name" required>
+                        <input type="text" id="fac-new-name" class="form-input" placeholder="e.g. Prof. Amit Patel" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-id-badge"></i> Alumni User ID</label>
-                        <input type="text" id="new-al-id" class="form-input" placeholder="e.g. 24C11001" required oninput="document.getElementById('new-al-2fa').value = this.value.trim().toUpperCase()">
+                        <label class="form-label"><i class="fa-solid fa-id-badge"></i> Employee ID</label>
+                        <input type="text" id="fac-new-empid" class="form-input" placeholder="e.g. FAC-2026-091" required>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label"><i class="fa-solid fa-at"></i> Login Username</label>
+                        <input type="text" id="fac-new-username" class="form-input" placeholder="e.g. amit.patel" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-envelope"></i> Email (Gmail)</label>
-                        <input type="email" id="new-al-email" class="form-input" placeholder="e.g. senior@gmail.com" required>
+                        <label class="form-label"><i class="fa-solid fa-envelope"></i> Official Email</label>
+                        <input type="email" id="fac-new-email" class="form-input" placeholder="e.g. amit.patel@charusat.ac.in" required>
                     </div>
                 </div>
 
                 <div class="form-grid-3">
                     <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-building"></i> Placed Company Name</label>
-                        <input type="text" id="new-al-company" class="form-input" placeholder="e.g. Amazon" required>
+                        <label class="form-label"><i class="fa-solid fa-building-columns"></i> Department</label>
+                        <input type="text" id="fac-new-dept" class="form-input" value="Computer Science & Engineering" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-briefcase"></i> Role / Designation</label>
-                        <input type="text" id="new-al-role" class="form-input" placeholder="e.g. Software Engineer" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-indian-rupee-sign"></i> Offered Package (₹ LPA)</label>
-                        <input type="number" id="new-al-package" class="form-input" min="0" step="0.5" placeholder="e.g. 15.0" required>
-                    </div>
-                </div>
-
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-building-columns"></i> Branch / Department</label>
-                        <select id="new-al-branch" class="form-select" required>
-                            <option value="Computer Science & Engineering" selected>Computer Science & Engineering</option>
-                            <option value="Information Technology">Information Technology</option>
-                            <option value="AI & Data Science">AI & Data Science</option>
-                            <option value="Electronics & Communication">Electronics & Communication</option>
-                            <option value="Mechanical Engineering">Mechanical Engineering</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-calendar"></i> Graduation Batch</label>
-                        <input type="text" id="new-al-batch" class="form-input" placeholder="e.g. 2025" value="2025" required>
+                        <label class="form-label"><i class="fa-solid fa-briefcase"></i> Designation</label>
+                        <input type="text" id="fac-new-desig" class="form-input" value="Faculty Placement Coordinator" required>
                     </div>
                     <div class="form-group">
                         <label class="form-label"><i class="fa-solid fa-phone"></i> Contact Phone</label>
-                        <input type="tel" id="new-al-phone" class="form-input" placeholder="e.g. +91 98765 43210">
+                        <input type="tel" id="fac-new-phone" class="form-input" placeholder="+91 98765 00000">
                     </div>
                 </div>
 
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label class="form-label"><i class="fa-solid fa-key"></i> Login Password</label>
-                        <input type="text" id="new-al-password" class="form-input" placeholder="Create Login Password" required>
+                        <input type="text" id="fac-new-password" class="form-input" value="faculty123" required>
                     </div>
                     <div class="form-group">
                         <label class="form-label"><i class="fa-solid fa-shield-halved"></i> 2FA Security Key</label>
-                        <input type="text" id="new-al-2fa" class="form-input" placeholder="2FA Security Key (matches User ID)" required>
+                        <input type="text" id="fac-new-2fa" class="form-input" value="FAC2026" required>
                     </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label"><i class="fa-solid fa-list-check"></i> Round-by-Round Interview Breakdown (Optional)</label>
-                    <textarea id="new-al-rounds" class="form-textarea" rows="3" placeholder="Round 1: Online Technical Assessment (DSA & Problem Solving)&#10;Round 2: Technical Live Coding & System Design&#10;Round 3: HR & Leadership Fitment"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label"><i class="fa-solid fa-lightbulb"></i> Preparation Strategy & Golden Advice (Optional)</label>
-                    <textarea id="new-al-prep" class="form-textarea" rows="2" placeholder="Key tips and preparation advice for junior students..."></textarea>
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline btn-cancel" onclick="closeCreateAlumniLoginModal()">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-user-check"></i> Register Alumni & Publish</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- MODAL: ADMIN DIRECT PUBLISH ALUMNI STORY   -->
-    <!-- ========================================== -->
-    <div class="modal-backdrop" id="admin-experience-modal-backdrop" onclick="closeAdminAddExperienceModal(event)">
-        <div class="modal-card" onclick="event.stopPropagation()" style="max-width:780px;">
-            <div class="modal-header">
-                <h3><i class="fa-solid fa-user-graduate text-primary"></i> Directly Add Alumni Placement Record</h3>
-                <button class="modal-close-btn" onclick="closeAdminAddExperienceModal()">&times;</button>
-            </div>
-            <form id="admin-experience-form" onsubmit="submitAdminExperienceForm(event)">
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label">Placed Candidate Name</label>
-                        <input type="text" id="admin-exp-name" class="form-input" placeholder="e.g. Senior Full Name" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Graduation Batch</label>
-                        <input type="text" id="admin-exp-batch" class="form-input" placeholder="e.g. 2025" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Contact Email (Gmail)</label>
-                        <input type="email" id="admin-exp-email" class="form-input" placeholder="e.g. senior@gmail.com" required>
-                    </div>
-                </div>
-
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label">Company Name</label>
-                        <input type="text" id="admin-exp-company" class="form-input" placeholder="e.g. Google" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Role / Designation</label>
-                        <input type="text" id="admin-exp-role" class="form-input" placeholder="e.g. Software Engineer" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Offered Package (LPA)</label>
-                        <input type="text" id="admin-exp-package" class="form-input" placeholder="e.g. 32.5" required>
-                    </div>
-                </div>
-
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label class="form-label">Interview Difficulty</label>
-                        <select id="admin-exp-difficulty" class="form-select">
-                            <option value="Easy">Easy</option>
-                            <option value="Medium" selected>Medium</option>
-                            <option value="Hard">Hard</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Placement Offer Mode</label>
-                        <select id="admin-exp-mode" class="form-select">
-                            <option value="On-Campus" selected>On-Campus Placement</option>
-                            <option value="Off-Campus">Off-Campus Referral / Contest</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Round-by-Round Breakdown (One round per line)</label>
-                    <textarea id="admin-exp-rounds" class="form-textarea" rows="4" placeholder="Round 1: Online Coding (DSA & Algorithms)&#10;Round 2: System Design & Deep Coding&#10;Round 3: Leadership & Cultural Fit" required></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Preparation Strategy & Key Resources</label>
-                    <textarea id="admin-exp-prep" class="form-textarea" rows="2" placeholder="Key topics and platforms recommended..." required></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Golden Advice for Juniors</label>
-                    <textarea id="admin-exp-advice" class="form-textarea" rows="2" placeholder="Tips for juniors appearing for placements..."></textarea>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline btn-cancel" onclick="closeAdminAddExperienceModal()">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-user-check"></i> Save & Publish Alumni Record</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- MODAL: PROMOTE STUDENT TO ALUMNI HUB       -->
-    <!-- ========================================== -->
-    <div class="modal-backdrop" id="promote-modal-backdrop" onclick="closePromoteModal(event)">
-        <div class="modal-card" onclick="event.stopPropagation()" style="max-width:760px;">
-            <div class="modal-header">
-                <h3><i class="fa-solid fa-graduation-cap text-success"></i> Promote Student to Alumni Placement Hub</h3>
-                <button class="modal-close-btn" onclick="closePromoteModal()">&times;</button>
-            </div>
-            <form id="promote-form" onsubmit="submitPromoteStudentForm(event)">
-                <input type="hidden" id="promote-student-id">
-                
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label">Student Name</label>
-                        <input type="text" id="form-promote-name" class="form-input" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Graduation Batch</label>
-                        <input type="text" id="form-promote-batch" class="form-input" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Gmail for Junior Reachout</label>
-                        <input type="email" id="form-promote-email" class="form-input" required>
-                    </div>
-                </div>
-
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label">Hiring Company</label>
-                        <input type="text" id="form-promote-company" class="form-input" placeholder="e.g. Amazon, Google" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Offered Role / Designation</label>
-                        <input type="text" id="form-promote-role" class="form-input" placeholder="e.g. SDE-1" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Offered CTC / Package (LPA)</label>
-                        <input type="number" id="form-promote-package" class="form-input" min="0" step="0.5" required>
-                    </div>
-                </div>
-
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label class="form-label">Interview Difficulty</label>
-                        <select id="form-promote-difficulty" class="form-select">
-                            <option value="Easy">Easy</option>
-                            <option value="Medium" selected>Medium</option>
-                            <option value="Hard">Hard</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Drive Mode</label>
-                        <select id="form-promote-mode" class="form-select">
-                            <option value="On-Campus" selected>On-Campus Drive</option>
-                            <option value="Off-Campus">Off-Campus Referral / Contest</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Round-by-Round Breakdown (Rounds & Questions Asked)</label>
-                    <textarea id="form-promote-rounds" class="form-textarea" rows="3" placeholder="Round 1: Online Coding&#10;Round 2: Technical Interview&#10;Round 3: HR & Managerial" required></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Preparation Strategy & Key Resources</label>
-                    <textarea id="form-promote-prep" class="form-textarea" rows="2" placeholder="Key topics and resources used..." required></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Golden Advice for Juniors</label>
-                    <textarea id="form-promote-advice" class="form-textarea" rows="2" placeholder="Tips for juniors appearing for placements..."></textarea>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline btn-cancel" onclick="closePromoteModal()">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-award"></i> Publish to Alumni Hub</button>
+                    <button type="button" class="btn btn-outline btn-cancel" onclick="closeCreateFacultyModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="background:linear-gradient(135deg,#6366F1,#4F46E5);"><i class="fa-solid fa-user-check"></i> Create Faculty Login</button>
                 </div>
             </form>
         </div>
@@ -1621,6 +1475,147 @@ async function safeJsonFetch(response) {
             resultDiv.style.backgroundColor = '#FEF2F2';
             resultDiv.style.color = '#EF4444';
             resultDiv.innerText = 'Network error occurred.';
+        }
+    }
+
+    // ==========================================
+    // FACULTY LOGIN ACCOUNTS MANAGEMENT
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+        if (document.getElementById('admin-faculty-tbody')) {
+            loadFacultyAccounts();
+        }
+    });
+
+    function openCreateFacultyModal() {
+        const m = document.getElementById('create-faculty-modal-backdrop');
+        if (m) m.classList.add('active');
+    }
+
+    function closeCreateFacultyModal(e) {
+        if (e && e.target !== document.getElementById('create-faculty-modal-backdrop') && !e.target.classList.contains('modal-close-btn') && !e.target.classList.contains('btn-cancel')) {
+            return;
+        }
+        const m = document.getElementById('create-faculty-modal-backdrop');
+        if (m) m.classList.remove('active');
+    }
+
+    async function loadFacultyAccounts() {
+        const tbody = document.getElementById('admin-faculty-tbody');
+        if (!tbody) return;
+        try {
+            const res = await fetch('/api/admin/faculty-accounts');
+            const data = await safeJsonFetch(res);
+            if (!data.success) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:#64748B;">${data.error || 'Restricted'}</td></tr>`;
+                return;
+            }
+            const list = data.faculty_accounts || [];
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:#64748B;">No faculty accounts registered yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = '';
+            list.forEach(f => {
+                const isFrozen = f.status === 'Frozen';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <div style="font-weight:700; color:#0F172A;">${f.name}</div>
+                        <div style="font-size:0.75rem; color:#64748B;">${f.email}</div>
+                    </td>
+                    <td>
+                        <code>${f.username}</code>
+                        <div style="font-size:0.75rem; color:#64748B;">${f.emp_id}</div>
+                    </td>
+                    <td>
+                        <div style="font-size:0.82rem; font-weight:600;">${f.department}</div>
+                        <div style="font-size:0.73rem; color:#64748B;">${f.designation}</div>
+                    </td>
+                    <td><code>${f.security_key_2fa}</code></td>
+                    <td>
+                        <span class="badge ${isFrozen ? 'badge-danger' : 'badge-success'}">${f.status}</span>
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:0.4rem;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="toggleFacultyFreeze(${f.id})" title="${isFrozen ? 'Activate' : 'Freeze'}">
+                                <i class="fa-solid ${isFrozen ? 'fa-unlock' : 'fa-lock'}"></i> ${isFrozen ? 'Unfreeze' : 'Freeze'}
+                            </button>
+                            <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteFacultyAccount(${f.id}, '${String(f.name).replace(/'/g, "\\'")}')" title="Delete Faculty">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:1.5rem; color:#EF4444;">Error: ${err.message}</td></tr>`;
+        }
+    }
+
+    async function submitCreateFacultyForm(e) {
+        e.preventDefault();
+        const payload = {
+            name: document.getElementById('fac-new-name').value.trim(),
+            emp_id: document.getElementById('fac-new-empid').value.trim(),
+            username: document.getElementById('fac-new-username').value.trim(),
+            email: document.getElementById('fac-new-email').value.trim(),
+            department: document.getElementById('fac-new-dept').value.trim(),
+            designation: document.getElementById('fac-new-desig').value.trim(),
+            phone: document.getElementById('fac-new-phone').value.trim(),
+            password: document.getElementById('fac-new-password').value.trim(),
+            security_key_2fa: document.getElementById('fac-new-2fa').value.trim().toUpperCase()
+        };
+
+        try {
+            const res = await fetch('/api/admin/faculty-accounts/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await safeJsonFetch(res);
+            if (!res.ok || !data.success) {
+                showToast(data.error || 'Failed to create faculty login.', 'error');
+                return;
+            }
+            showToast(data.message || 'Faculty login created!', 'success');
+            document.getElementById('create-faculty-form').reset();
+            closeCreateFacultyModal();
+            loadFacultyAccounts();
+        } catch (err) {
+            showToast('Network error: ' + err.message, 'error');
+        }
+    }
+
+    async function toggleFacultyFreeze(facId) {
+        try {
+            const res = await fetch(`/api/admin/faculty-accounts/toggle-freeze/${facId}`, { method: 'POST' });
+            const data = await safeJsonFetch(res);
+            if (data.success) {
+                showToast(data.message, 'success');
+                loadFacultyAccounts();
+            } else {
+                showToast(data.error || 'Failed to update status.', 'error');
+            }
+        } catch (err) {
+            showToast('Error: ' + err.message, 'error');
+        }
+    }
+
+    async function deleteFacultyAccount(facId, name) {
+        if (!confirm(`Delete faculty login account for "${name}"?`)) return;
+        try {
+            const res = await fetch(`/api/admin/faculty-accounts/delete/${facId}`, { method: 'DELETE' });
+            const data = await safeJsonFetch(res);
+            if (data.success) {
+                showToast(data.message, 'success');
+                loadFacultyAccounts();
+            } else {
+                showToast(data.error || 'Failed to delete faculty.', 'error');
+            }
+        } catch (err) {
+            showToast('Error: ' + err.message, 'error');
         }
     }
 </script>

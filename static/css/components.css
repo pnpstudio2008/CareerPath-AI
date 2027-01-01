@@ -2080,159 +2080,6 @@
     font-size: 0.9rem;
 }
 
-/* ==========================================================================
-   ALUMNI EXPERIENCE CARDS & FEED (MODULE 4)
-   ========================================================================== */
-.alumni-feed-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 1.25rem;
-}
-
-/* Compact Alumni Grid Card */
-.alumni-card-compact {
-    background: var(--bg-surface);
-    border-radius: var(--radius-md);
-    padding: 1.25rem;
-    box-shadow: var(--nm-flat-sm);
-    border: 1px solid var(--border-subtle);
-    border: 1px solid var(--border-glass);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    transition: var(--transition-bounce);
-    cursor: pointer;
-    position: relative;
-    overflow: hidden;
-}
-
-.alumni-card-compact:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--nm-raised), 0 0 16px var(--primary-glow);
-    border: 1px solid var(--border-subtle);
-    border-color: rgba(99, 102, 241, 0.35);
-}
-
-.alumni-compact-top {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 0.85rem;
-}
-
-.alumni-compact-avatar {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #6366F1, #4F46E5);
-    color: #ffffff;
-    font-weight: 800;
-    font-size: 0.95rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 10px rgba(99, 102, 241, 0.35);
-    flex-shrink: 0;
-}
-
-.alumni-compact-student {
-    flex: 1;
-    min-width: 0;
-}
-
-.alumni-compact-name {
-    font-size: 1.02rem;
-    font-weight: 700;
-    margin-bottom: 0.1rem;
-    color: var(--text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.alumni-compact-batch {
-    font-size: 0.76rem;
-    color: var(--text-muted);
-    font-weight: 600;
-}
-
-.alumni-compact-diff {
-    font-size: 0.72rem;
-    padding: 0.2rem 0.55rem;
-}
-
-.alumni-compact-body {
-    background: var(--bg-base);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    padding: 0.85rem;
-    margin-bottom: 0.85rem;
-}
-
-.alumni-compact-company-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.4rem;
-    margin-bottom: 0.35rem;
-}
-
-.alumni-compact-company {
-    font-size: 0.88rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.alumni-compact-ctc {
-    font-size: 0.82rem;
-    font-weight: 800;
-    color: var(--accent-emerald-soft);
-    background: var(--bg-surface);
-    padding: 0.15rem 0.55rem;
-    border-radius: var(--radius-full);
-    box-shadow: var(--nm-flat-sm);
-    border: 1px solid var(--border-subtle);
-    white-space: nowrap;
-}
-
-.alumni-compact-role {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-    font-weight: 600;
-    margin-bottom: 0.45rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.alumni-compact-meta {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.74rem;
-    color: var(--text-muted);
-    font-weight: 600;
-    border-top: 1px dashed var(--border-glass);
-    padding-top: 0.4rem;
-}
-
-.alumni-compact-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-}
-
-.alumni-compact-view-btn {
-    flex: 1;
-    font-size: 0.78rem;
-    padding: 0.4rem 0.65rem;
-    border-radius: var(--radius-sm);
-}
-
 .btn-gmail-contact-sm {
     display: inline-flex;
     align-items: center;
@@ -2260,350 +2107,6 @@
     border: 1px solid var(--border-subtle);
     border-color: #EA4335;
     color: #EA4335;
-}
-
-/* ==========================================================================
-   ALUMNI STORY DETAIL MODAL (MODULE 4) - FIX GHOSTING, NESTED OVERFLOW & WRAP
-   ========================================================================== */
-
-#alumni-detail-modal.modal-backdrop {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: 100vw !important;
-    height: 100vh !important;
-    background: rgba(15, 23, 42, 0.72) !important;
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
-    z-index: 2500 !important;
-    display: none;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 1.5rem !important;
-    box-sizing: border-box !important;
-}
-
-#alumni-detail-modal.modal-backdrop.active {
-    display: flex !important;
-}
-
-/* Modal Card: Rigid height container, ZERO card-level scrolling */
-.alumni-detail-modal-card {
-    width: 100% !important;
-    max-width: 860px !important;
-    height: 88vh !important;
-    max-height: 88vh !important;
-    display: flex !important;
-    flex-direction: column !important;
-    padding: 0 !important;              /* Zero padding: header & footer pin cleanly to card edges */
-    margin: 0 auto !important;
-    overflow: hidden !important;        /* Crucial: Card NEVER scrolls, only body scrolls */
-    background: #FFFFFF !important;
-    border-radius: 20px !important;
-    border: 1px solid rgba(226, 232, 240, 0.9) !important;
-    box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.6) !important;
-    isolation: isolate !important;      /* Creates independent stacking context, kills GPU ghosting */
-    transform: translateZ(0) !important;/* Clean GPU raster tile */
-    backface-visibility: hidden !important;
-    animation: alumniModalFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
-}
-
-@keyframes alumniModalFadeIn {
-    from {
-        opacity: 0;
-        transform: scale(0.97) translateY(8px);
-    }
-    to {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-    }
-}
-
-/* Modal Header: Pinned at top */
-.alumni-detail-modal-header {
-    flex-shrink: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding: 1.25rem 2rem !important;
-    margin: 0 !important;
-    background: #FFFFFF !important;
-    border-bottom: 1px solid #E2E8F0 !important;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
-    z-index: 10 !important;
-}
-
-.alumni-modal-header-profile {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-}
-
-.alumni-modal-avatar {
-    width: 52px;
-    height: 52px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #4F46E5, #7C3AED);
-    color: #ffffff;
-    font-weight: 800;
-    font-size: 1.25rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
-    border: 2px solid #FFFFFF;
-    flex-shrink: 0;
-}
-
-.alumni-modal-name-row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-}
-
-.alumni-modal-name-row h2 {
-    margin: 0;
-    font-size: 1.35rem;
-    font-weight: 800;
-    color: #0F172A;
-}
-
-.alumni-modal-close-btn {
-    background: #F1F5F9 !important;
-    border: none !important;
-    color: #64748B !important;
-    width: 36px !important;
-    height: 36px !important;
-    border-radius: 50% !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 1.3rem !important;
-    line-height: 1 !important;
-    cursor: pointer !important;
-    transition: all 0.15s ease !important;
-    flex-shrink: 0 !important;
-}
-
-.alumni-modal-close-btn:hover {
-    background: #E2E8F0 !important;
-    color: #0F172A !important;
-}
-
-/* Modal Body: ONLY scrolling element */
-.alumni-detail-modal-body {
-    flex: 1 1 auto !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    padding: 1.75rem 2rem !important;
-    max-height: none !important;
-    background: #FFFFFF !important;
-    overscroll-behavior: contain !important;
-    -webkit-overflow-scrolling: touch !important;
-}
-
-/* Modal Footer: Rigid pinned bottom bar, completely opaque, clean single-line on desktop */
-.alumni-detail-modal-footer {
-    flex-shrink: 0 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-    padding: 1rem 2rem !important;
-    margin: 0 !important;
-    background: #FFFFFF !important;
-    border-top: 1px solid #E2E8F0 !important;
-    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.04) !important;
-    z-index: 10 !important;
-    position: relative !important;
-    gap: 1rem !important;
-    transform: translateZ(0) !important;
-    box-sizing: border-box !important;
-}
-
-/* Back to Grid Button */
-.alumni-modal-back-btn {
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 0.5rem !important;
-    padding: 0.65rem 1.15rem !important;
-    border-radius: 9999px !important;
-    font-weight: 700 !important;
-    font-size: 0.88rem !important;
-    border: 1px solid #CBD5E1 !important;
-    background: #FFFFFF !important;
-    color: #334155 !important;
-    cursor: pointer !important;
-    transition: all 0.15s ease !important;
-}
-
-.alumni-modal-back-btn:hover {
-    background: #F8FAFC !important;
-    border-color: #94A3B8 !important;
-    color: #0F172A !important;
-}
-
-/* Right-side Action Buttons Container */
-.alumni-detail-footer-actions {
-    display: flex !important;
-    align-items: center !important;
-    gap: 0.65rem !important;
-    flex-wrap: nowrap !important;
-    flex-shrink: 0 !important;
-}
-
-/* Upvote Pill Button */
-.alumni-detail-footer-actions .upvote-btn {
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-    height: 40px !important;
-    padding: 0 1.1rem !important;
-    border-radius: 9999px !important;
-    border: 1px solid #E2E8F0 !important;
-    background: #FFFFFF !important;
-    color: #334155 !important;
-    font-size: 0.86rem !important;
-    font-weight: 700 !important;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05) !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 0.45rem !important;
-    cursor: pointer !important;
-    transition: all 0.15s ease !important;
-}
-
-.alumni-detail-footer-actions .upvote-btn i {
-    color: #94A3B8;
-    transition: color 0.15s ease;
-}
-
-.alumni-detail-footer-actions .upvote-btn:hover {
-    border-color: #FECDD3 !important;
-    background: #FFF1F2 !important;
-    color: #E11D48 !important;
-}
-
-.alumni-detail-footer-actions .upvote-btn:hover i,
-.alumni-detail-footer-actions .upvote-btn.upvoted i {
-    color: #E11D48 !important;
-}
-
-/* LinkedIn Pill Button */
-.alumni-detail-footer-actions .btn-linkedin-action {
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-    height: 40px !important;
-    padding: 0 1.2rem !important;
-    border-radius: 9999px !important;
-    background: #0A66C2 !important;
-    color: #FFFFFF !important;
-    font-size: 0.86rem !important;
-    font-weight: 700 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 0.45rem !important;
-    text-decoration: none !important;
-    border: none !important;
-    box-shadow: 0 2px 8px rgba(10, 102, 194, 0.25) !important;
-    cursor: pointer !important;
-    transition: all 0.15s ease !important;
-}
-
-.alumni-detail-footer-actions .btn-linkedin-action:hover {
-    background: #004182 !important;
-    color: #FFFFFF !important;
-    box-shadow: 0 4px 12px rgba(10, 102, 194, 0.4) !important;
-}
-
-/* Gmail Pill Button */
-.alumni-detail-footer-actions .btn-gmail-action {
-    white-space: nowrap !important;
-    flex-shrink: 0 !important;
-    height: 40px !important;
-    padding: 0 1.25rem !important;
-    border-radius: 9999px !important;
-    background: #EA4335 !important;
-    color: #FFFFFF !important;
-    font-size: 0.86rem !important;
-    font-weight: 700 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 0.5rem !important;
-    border: none !important;
-    box-shadow: 0 2px 8px rgba(234, 67, 53, 0.25) !important;
-    cursor: pointer !important;
-    transition: all 0.15s ease !important;
-}
-
-.alumni-detail-footer-actions .btn-gmail-action:hover {
-    background: #D93025 !important;
-    color: #FFFFFF !important;
-    box-shadow: 0 4px 14px rgba(234, 67, 53, 0.4) !important;
-}
-
-/* Mobile & Tablet Responsive View for Alumni Detail Modal */
-@media (max-width: 768px) {
-    #alumni-detail-modal.modal-backdrop {
-        padding: 0.75rem !important;
-    }
-
-    .alumni-detail-modal-card {
-        width: 100% !important;
-        height: 92vh !important;
-        max-height: 92vh !important;
-        border-radius: 16px !important;
-    }
-
-    .alumni-detail-modal-header {
-        padding: 1rem 1.25rem !important;
-    }
-
-    .alumni-detail-modal-body {
-        padding: 1.25rem !important;
-    }
-
-    .alumni-detail-modal-footer {
-        padding: 0.85rem 1rem !important;
-        flex-direction: column !important;
-        gap: 0.6rem !important;
-    }
-
-    .alumni-detail-footer-actions {
-        width: 100% !important;
-        flex-wrap: wrap !important;
-        gap: 0.5rem !important;
-        order: 1 !important;
-    }
-
-    .alumni-detail-footer-actions .upvote-btn {
-        flex: 1 1 calc(50% - 0.25rem) !important;
-        justify-content: center !important;
-        height: 38px !important;
-    }
-
-    .alumni-detail-footer-actions .btn-linkedin-action {
-        flex: 1 1 calc(50% - 0.25rem) !important;
-        justify-content: center !important;
-        height: 38px !important;
-    }
-
-    .alumni-detail-footer-actions .btn-gmail-action {
-        width: 100% !important;
-        flex: 1 1 100% !important;
-        justify-content: center !important;
-        height: 40px !important;
-    }
-
-    .alumni-modal-back-btn {
-        width: 100% !important;
-        justify-content: center !important;
-        height: 38px !important;
-        order: 2 !important;
-    }
 }
 
 .btn-linkedin-contact-sm {
@@ -2642,17 +2145,6 @@
     transform: scale(1.22) rotate(-8deg);
 }
 
-.alumni-card {
-    background: var(--bg-surface);
-    border-radius: var(--radius-lg);
-    padding: 1.75rem;
-    box-shadow: var(--nm-flat);
-    border: 1px solid var(--border-subtle);
-    display: flex;
-    flex-direction: column;
-    transition: var(--transition-bounce);
-}
-
 .rounds-timeline-list {
     list-style: none;
     margin: 0.85rem 0 1.15rem;
@@ -2688,7 +2180,7 @@
     color: var(--text-secondary);
 }
 
-.alumni-section-title {
+.student-section-title {
     font-size: 0.82rem;
     font-weight: 800;
     text-transform: uppercase;
@@ -2697,7 +2189,7 @@
     margin-bottom: 0.3rem;
 }
 
-.alumni-quote {
+.student-quote {
     font-size: 0.88rem;
     font-style: italic;
     color: var(--text-secondary);
@@ -2706,17 +2198,6 @@
     padding: 0.75rem 1rem;
     border-radius: var(--radius-sm);
     margin-top: 0.45rem;
-}
-
-.alumni-card-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-shadow: 0 -2px 0 var(--bg-base);
-    padding-top: 1.15rem;
-    margin-top: auto;
-    gap: 0.65rem;
-    flex-wrap: wrap;
 }
 
 .btn-gmail-contact {
@@ -2755,7 +2236,7 @@
     transform: scale(1.22) rotate(-8deg);
 }
 
-.alumni-email-tag {
+.student-email-tag {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
@@ -3045,17 +2526,6 @@
     .eval-columns {
         grid-template-columns: 1fr;
         gap: 1rem;
-    }
-
-    .alumni-card {
-        padding: 1.35rem 1.15rem;
-        border-radius: 18px;
-    }
-
-    .alumni-card-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 0.5rem;
     }
 
     /* Best Scorers Practice Section - Mobile Zig-Zag Showcase */
@@ -3428,10 +2898,6 @@
 
     .score-num {
         font-size: 1.8rem;
-    }
-
-    .alumni-card {
-        padding: 1.1rem 0.95rem;
     }
 
     .skill-tag-pill {
@@ -4539,7 +4005,7 @@
         font-size: 1.35rem;
     }
 
-    /* Student & Alumni Profile Details */
+    /* Student Profile Details */
     .student-modal-kpi-grid {
         grid-template-columns: 1fr;
         gap: 0.6rem;
@@ -4616,14 +4082,6 @@
     }
 }
 
-/* ==========================================================================
-   ALUMNI CONTRIBUTED PRACTICE TEST QUESTIONS MODULE
-   ========================================================================== */
-.alumni-prep-section,
-.alumni-contributed-prep-section {
-    margin-top: 2.25rem;
-}
-
 .filter-bar-card {
     background: var(--bg-surface);
     border: 1px solid var(--border-glass);
@@ -4694,19 +4152,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-}
-
-.alumni-badge {
-    background: rgba(139, 92, 246, 0.15);
-    color: #A78BFA;
-    border: 1px solid rgba(139, 92, 246, 0.3);
-    border-radius: var(--radius-full);
-    padding: 0.25rem 0.75rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
 }
 
 .question-title {

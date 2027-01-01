@@ -3,7 +3,7 @@
  * AI CAREER COMPANION - GOOGLE APPS SCRIPT WEBHOOK (Code.gs)
  * ==============================================================================
  * 
- * Purpose: Receives student & alumni data from the Admin Portal and automatically
+ * Purpose: Receives student data from the Admin Portal and automatically
  * appends the records into a Google Sheet with 17 formatted columns.
  * 
  * ------------------------------------------------------------------------------
@@ -13,7 +13,7 @@
  * 3. Click "Deploy" (top-right) -> "New deployment".
  * 4. Select type: "Web app".
  * 5. Configuration:
- *    - Description: "AI Career Companion Student & Alumni Sync"
+ *    - Description: "AI Career Companion Student Sync"
  *    - Execute as: "Me" (your Google account)
  *    - Who has access: "Anyone" (allows webhook from web client/server)
  * 6. Click "Deploy", copy the Web App URL (ends in /exec), and paste it into
@@ -28,7 +28,7 @@ const SHEET_HEADERS = [
   "Full Name",
   "Contact Phone",
   "Email (Gmail)",
-  "Enrollment / Alumni User ID",
+  "Enrollment User ID",
   "Department / Branch",
   "CSE/IT Section",
   "Graduation Batch",
@@ -51,11 +51,11 @@ function doPost(e) {
     lock.waitLock(30000); // 30s lock to prevent concurrency conflicts
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    let sheet = ss.getSheetByName("Student & Alumni Records");
+    let sheet = ss.getSheetByName("Student Records");
     
     // Create sheet if it does not exist
     if (!sheet) {
-      sheet = ss.insertSheet("Student & Alumni Records");
+      sheet = ss.insertSheet("Student Records");
     }
 
     // Ensure header row is set up
@@ -79,21 +79,21 @@ function doPost(e) {
     // Extract exact values mapped to the 17 column format
     const rowValues = [
       data.student_id || data.id || "N/A",
-      data.student_type || (data.alumni_id ? "Alumni Student" : "Ongoing Student"),
+      data.student_type || "Ongoing Student",
       data.full_name || data.name || "Anonymous",
       data.contact_phone || data.phone || "N/A",
       data.email || "N/A",
-      data.enrollment_alumni_id || data.roll_no || data.alumni_id || data.enrollment_no || "N/A",
+      data.enrollment_id || data.roll_no || data.enrollment_no || "N/A",
       data.department_branch || data.department || data.branch || "Computer Science & Engineering",
       data.section || data.cse_it_section || "N/A",
       data.graduation_batch || data.batch_year || data.batch || "2025",
       data.target_company || data.career_track || "General / Tech",
       data.placed_company || data.company || "Not Placed",
-      data.role_designation || data.role || (data.student_type === "Alumni Student" ? "Software Engineer" : "Student / Aspirant"),
+      data.role_designation || data.role || "Student / Aspirant",
       data.offered_package_lpa !== undefined ? data.offered_package_lpa : (data.package_lpa || 0),
       data.login_password || data.password || "N/A",
-      data.security_key_2fa || data.alumni_id || data.roll_no || "N/A",
-      data.account_status || (data.student_type === "Alumni Student" ? "Verified Alumni Mentor" : "Active (Ongoing)"),
+      data.security_key_2fa || data.roll_no || "N/A",
+      data.account_status || "Active (Ongoing)",
       currentDate
     ];
 
@@ -109,13 +109,8 @@ function doPost(e) {
 
     // Apply color badge to Student Type column (Column B)
     const typeCell = sheet.getRange(lastRow, 2);
-    if (String(rowValues[1]).includes("Alumni")) {
-      typeCell.setFontColor("#15803d"); // Dark green for Alumni
-      typeCell.setFontWeight("bold");
-    } else {
-      typeCell.setFontColor("#4338ca"); // Indigo for Ongoing Student
-      typeCell.setFontWeight("bold");
-    }
+    typeCell.setFontColor("#4338ca"); // Indigo for Ongoing Student
+    typeCell.setFontWeight("bold");
 
     lock.releaseLock();
 
@@ -126,7 +121,7 @@ function doPost(e) {
 
     return ContentService.createTextOutput(JSON.stringify({
       status: "success",
-      message: "Student / Alumni record successfully appended to Google Sheet and welcome credentials email sent.",
+      message: "Student record successfully appended to Google Sheet and welcome credentials email sent.",
       row: lastRow,
       name: rowValues[2],
       type: rowValues[1],
@@ -154,10 +149,10 @@ function sendWelcomeEmail(data) {
   }
 
   const studentName = data.full_name || data.name || "Student";
-  const studentType = data.student_type || (data.alumni_id ? "Alumni Student" : "Ongoing Student");
-  const userId = data.enrollment_alumni_id || data.roll_no || data.alumni_id || data.enrollment_no || "N/A";
+  const studentType = data.student_type || "Ongoing Student";
+  const userId = data.enrollment_id || data.roll_no || data.enrollment_no || "N/A";
   const password = data.login_password || data.password || "N/A";
-  const secKey = data.security_key_2fa || data.alumni_id || data.roll_no || "N/A";
+  const secKey = data.security_key_2fa || data.roll_no || "N/A";
   const branch = data.department_branch || data.department || data.branch || "Computer Science & Engineering";
   const batch = data.graduation_batch || data.batch_year || "2025";
   const portalUrl = data.portal_url || "http://127.0.0.1:5000/student/login";
@@ -230,7 +225,6 @@ function sendWelcomeEmail(data) {
           <ul style="margin:0; padding-left:20px; font-size:13.5px; line-height:1.7; color:#475569;">
             <li><strong>Analyze Resume ATS Score:</strong> Upload your latest resume to discover missing skills, formatting gaps, and actionable recommendations.</li>
             <li><strong>Practice Technical Quizzes:</strong> Solve curated MCQs on DSA, Web Technologies, Database Systems, and Core Engineering subjects.</li>
-            <li><strong>Alumni Placement Hub:</strong> Explore interview rounds from seniors placed at top tier tech enterprises.</li>
           </ul>
         </div>
 
@@ -271,7 +265,7 @@ function sendWelcomeEmail(data) {
 function doGet(e) {
   return ContentService.createTextOutput(JSON.stringify({
     status: "active",
-    message: "AI Career Companion Google Apps Script Webhook is live and ready to receive student & alumni records.",
+    message: "AI Career Companion Google Apps Script Webhook is live and ready to receive student records.",
     headers: SHEET_HEADERS
   })).setMimeType(ContentService.MimeType.JSON);
 }

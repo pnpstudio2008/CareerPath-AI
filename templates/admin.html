@@ -78,7 +78,8 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 2rem;
+            padding: 0 1.25rem;
+            gap: 0.75rem;
             position: fixed;
             top: 0;
             left: 0;
@@ -90,7 +91,7 @@
         .admin-nav-left {
             display: flex;
             align-items: center;
-            gap: 1rem;
+            gap: 0.75rem;
             width: auto;
             flex-shrink: 0;
         }
@@ -136,22 +137,27 @@
         .admin-nav-center {
             display: flex;
             align-items: center;
-            gap: 0.4rem;
+            gap: 0.2rem;
+            min-width: 0;
+            overflow-x: auto;
+            scrollbar-width: none;
         }
+        .admin-nav-center::-webkit-scrollbar { display: none; }
 
         .admin-nav-link {
-            padding: 0.55rem 0.95rem;
+            padding: 0.45rem 0.72rem;
             border-radius: 9999px;
             text-decoration: none;
             color: var(--admin-text-muted);
-            font-size: 0.85rem;
+            font-size: 0.78rem;
             font-weight: 500;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.45rem;
+            gap: 0.35rem;
             line-height: 1;
             white-space: nowrap;
+            flex-shrink: 0;
             transition: all 0.2s ease;
         }
 
@@ -652,12 +658,16 @@
             flex: 1;
             position: relative;
         }
-        .admin-search-wrapper i {
+        .admin-search-wrapper i,
+        .admin-search-wrapper svg {
             position: absolute;
             left: 1rem;
             top: 50%;
             transform: translateY(-50%);
             color: #94A3B8;
+            width: 16px;
+            height: 16px;
+            pointer-events: none;
         }
         .admin-search-input {
             width: 100%;
@@ -1051,7 +1061,7 @@
         </div>
         <div class="admin-nav-center">
             <a href="/admin" class="admin-nav-link active"><i data-lucide="layout-dashboard"></i> Cohort Management</a>
-            <a href="/admin/alumni" class="admin-nav-link"><i data-lucide="users"></i> Alumni Records</a>
+            <a href="/admin/resume-history" class="admin-nav-link"><i data-lucide="file-search"></i> Resume History</a>
             <a href="/admin/analytics" class="admin-nav-link"><i data-lucide="bar-chart-3"></i> Placement Analytics</a>
             <a href="/faculty/profile" class="admin-nav-link"><i data-lucide="user-check"></i> Faculty Profile</a>
             <a href="/admin/settings" class="admin-nav-link"><i data-lucide="settings"></i> Settings</a>
@@ -1085,7 +1095,7 @@
                         <i data-lucide="settings" style="width:14px;height:14px;"></i> Master Faculty Console
                     </div>
                     <h1 class="admin-hero-title">Cohort & <span>Placement Management</span></h1>
-                    <p class="admin-hero-desc">Manage student cohorts, track real-time placement progress, and supervise alumni records & verified mentors.</p>
+                    <p class="admin-hero-desc">Manage student cohorts, track real-time placement progress, and analyze resume readiness.</p>
                 </div>
                 <div class="admin-hero-right">
                     <div class="admin-mini-chart-card">
@@ -1133,14 +1143,6 @@
                         <div class="am-trend positive"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +0%</div>
                     </div>
                 </div>
-                <div class="admin-metric-card">
-                    <div class="am-icon orange"><i data-lucide="users"></i></div>
-                    <div class="am-content">
-                        <div class="am-title">Alumni Mentors</div>
-                        <div class="am-value" id="admin-stat-alumni">--</div>
-                        <div class="am-trend positive"><i data-lucide="trending-up" style="width:12px;height:12px;"></i> +0%</div>
-                    </div>
-                </div>
             </div>
 
             <!-- MANAGEMENT PANEL -->
@@ -1152,6 +1154,10 @@
                         </h3>
                     </div>
                     <div class="admin-header-actions" style="display:flex; align-items:center; gap:0.65rem; flex-wrap:wrap;">
+                        <a href="/admin/resume-history" class="admin-btn-outline" style="color:#6366F1; border: 1.5px solid #C7D2FE; font-weight:700; background:#EEF2FF; display:inline-flex; align-items:center; gap:0.5rem; text-decoration:none; padding: 0.55rem 1rem; border-radius: 8px; font-size: 0.875rem; cursor:pointer;" title="View & download all students' complete resume analysis history">
+                            <i class="fa-solid fa-folder-open" style="color:#4F46E5; font-size:1rem;"></i>
+                            <span>All Resume History</span>
+                        </a>
                         <button class="admin-btn-outline" onclick="openSpecificStudentReportModal()" id="btn-specific-student-report" style="color:#2563EB; border: 1.5px solid #BFDBFE; font-weight:700; background:#EFF6FF; display:inline-flex; align-items:center; gap:0.5rem; text-decoration:none; padding: 0.55rem 1rem; border-radius: 8px; font-size: 0.875rem; cursor:pointer;" title="Download individual performance report for a specific ongoing student">
                             <i class="fa-solid fa-file-waveform" style="color:#2563EB; font-size:1rem;"></i>
                             <span>Specific Student Report</span>
@@ -1403,262 +1409,6 @@
         </div>
     </div>
 
-    <!-- ========================================== -->
-    <!-- MODAL: CREATE ALUMNI LOGIN PORTAL ACCOUNT  -->
-    <!-- ========================================== -->
-    <div class="modal-backdrop" id="create-alumni-login-backdrop" onclick="closeCreateAlumniLoginModal(event)">
-        <div class="modal-card" onclick="event.stopPropagation()" style="max-width:800px;">
-            <div class="modal-header">
-                <h3><i class="fa-solid fa-user-graduate text-primary"></i> Register Alumni Student & Create Login Account</h3>
-                <button class="modal-close-btn" onclick="closeCreateAlumniLoginModal()">&times;</button>
-            </div>
-            <form id="create-alumni-login-form" onsubmit="submitCreateAlumniLoginForm(event)">
-                <p class="text-muted mb-3" style="font-size:0.88rem;">
-                    Register a placed alumni student account with credentials and 2FA. The alumni will use their <strong>Alumni User ID</strong>, <strong>Password</strong>, and <strong>2FA Security Key</strong> to access their dedicated Alumni Portal.
-                </p>
-
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-user"></i> Full Name</label>
-                        <input type="text" id="new-al-name" class="form-input" placeholder="e.g. Senior Full Name" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-id-badge"></i> Alumni User ID</label>
-                        <input type="text" id="new-al-id" class="form-input" placeholder="e.g. 24C11001" required oninput="document.getElementById('new-al-2fa').value = this.value.trim().toUpperCase()">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-envelope"></i> Email (Gmail)</label>
-                        <input type="email" id="new-al-email" class="form-input" placeholder="e.g. senior@gmail.com" required>
-                    </div>
-                </div>
-
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-building"></i> Placed Company Name</label>
-                        <input type="text" id="new-al-company" class="form-input" placeholder="e.g. Amazon" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-briefcase"></i> Role / Designation</label>
-                        <input type="text" id="new-al-role" class="form-input" placeholder="e.g. Software Engineer" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-indian-rupee-sign"></i> Offered Package (₹ LPA)</label>
-                        <input type="number" id="new-al-package" class="form-input" min="0" step="0.5" placeholder="e.g. 15.0" required>
-                    </div>
-                </div>
-
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-building-columns"></i> Branch / Department</label>
-                        <select id="new-al-branch" class="form-select" required>
-                            <option value="Computer Science & Engineering" selected>Computer Science & Engineering</option>
-                            <option value="Information Technology">Information Technology</option>
-                            <option value="AI & Data Science">AI & Data Science</option>
-                            <option value="Electronics & Communication">Electronics & Communication</option>
-                            <option value="Mechanical Engineering">Mechanical Engineering</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-calendar"></i> Graduation Batch</label>
-                        <input type="text" id="new-al-batch" class="form-input" placeholder="e.g. 2025" value="2025" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-phone"></i> Contact Phone</label>
-                        <input type="tel" id="new-al-phone" class="form-input" placeholder="e.g. +91 98765 43210">
-                    </div>
-                </div>
-
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-key"></i> Login Password</label>
-                        <input type="text" id="new-al-password" class="form-input" placeholder="Create Login Password" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label"><i class="fa-solid fa-shield-halved"></i> 2FA Security Key</label>
-                        <input type="text" id="new-al-2fa" class="form-input" placeholder="2FA Security Key (matches User ID)" required>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label"><i class="fa-solid fa-list-check"></i> Round-by-Round Interview Breakdown (Optional)</label>
-                    <textarea id="new-al-rounds" class="form-textarea" rows="3" placeholder="Round 1: Online Technical Assessment (DSA & Problem Solving)&#10;Round 2: Technical Live Coding & System Design&#10;Round 3: HR & Leadership Fitment"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label"><i class="fa-solid fa-lightbulb"></i> Preparation Strategy & Golden Advice (Optional)</label>
-                    <textarea id="new-al-prep" class="form-textarea" rows="2" placeholder="Key tips and preparation advice for junior students..."></textarea>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline btn-cancel" onclick="closeCreateAlumniLoginModal()">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-user-check"></i> Register Alumni & Publish</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- MODAL: ADMIN DIRECT PUBLISH ALUMNI STORY   -->
-    <!-- ========================================== -->
-    <div class="modal-backdrop" id="admin-experience-modal-backdrop" onclick="closeAdminAddExperienceModal(event)">
-        <div class="modal-card" onclick="event.stopPropagation()" style="max-width:780px;">
-            <div class="modal-header">
-                <h3><i class="fa-solid fa-user-graduate text-primary"></i> Directly Add Alumni Placement Record</h3>
-                <button class="modal-close-btn" onclick="closeAdminAddExperienceModal()">&times;</button>
-            </div>
-            <form id="admin-experience-form" onsubmit="submitAdminExperienceForm(event)">
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label">Placed Candidate Name</label>
-                        <input type="text" id="admin-exp-name" class="form-input" placeholder="e.g. Senior Full Name" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Graduation Batch</label>
-                        <input type="text" id="admin-exp-batch" class="form-input" placeholder="e.g. 2025" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Contact Email (Gmail)</label>
-                        <input type="email" id="admin-exp-email" class="form-input" placeholder="e.g. senior@gmail.com" required>
-                    </div>
-                </div>
-
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label">Company Name</label>
-                        <input type="text" id="admin-exp-company" class="form-input" placeholder="e.g. Google" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Role / Designation</label>
-                        <input type="text" id="admin-exp-role" class="form-input" placeholder="e.g. Software Engineer" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Offered Package (LPA)</label>
-                        <input type="text" id="admin-exp-package" class="form-input" placeholder="e.g. 32.5" required>
-                    </div>
-                </div>
-
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label class="form-label">Interview Difficulty</label>
-                        <select id="admin-exp-difficulty" class="form-select">
-                            <option value="Easy">Easy</option>
-                            <option value="Medium" selected>Medium</option>
-                            <option value="Hard">Hard</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Placement Offer Mode</label>
-                        <select id="admin-exp-mode" class="form-select">
-                            <option value="On-Campus" selected>On-Campus Placement</option>
-                            <option value="Off-Campus">Off-Campus Referral / Contest</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Round-by-Round Breakdown (One round per line)</label>
-                    <textarea id="admin-exp-rounds" class="form-textarea" rows="4" placeholder="Round 1: Online Coding (DSA & Algorithms)&#10;Round 2: System Design & Deep Coding&#10;Round 3: Leadership & Cultural Fit" required></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Preparation Strategy & Key Resources</label>
-                    <textarea id="admin-exp-prep" class="form-textarea" rows="2" placeholder="Key topics and platforms recommended..." required></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Golden Advice for Juniors</label>
-                    <textarea id="admin-exp-advice" class="form-textarea" rows="2" placeholder="Tips for juniors appearing for placements..."></textarea>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline btn-cancel" onclick="closeAdminAddExperienceModal()">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-user-check"></i> Save & Publish Alumni Record</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ========================================== -->
-    <!-- MODAL: PROMOTE STUDENT TO ALUMNI HUB       -->
-    <!-- ========================================== -->
-    <div class="modal-backdrop" id="promote-modal-backdrop" onclick="closePromoteModal(event)">
-        <div class="modal-card" onclick="event.stopPropagation()" style="max-width:760px;">
-            <div class="modal-header">
-                <h3><i class="fa-solid fa-graduation-cap text-success"></i> Promote Student to Alumni Placement Hub</h3>
-                <button class="modal-close-btn" onclick="closePromoteModal()">&times;</button>
-            </div>
-            <form id="promote-form" onsubmit="submitPromoteStudentForm(event)">
-                <input type="hidden" id="promote-student-id">
-                
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label">Student Name</label>
-                        <input type="text" id="form-promote-name" class="form-input" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Graduation Batch</label>
-                        <input type="text" id="form-promote-batch" class="form-input" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Gmail for Junior Reachout</label>
-                        <input type="email" id="form-promote-email" class="form-input" required>
-                    </div>
-                </div>
-
-                <div class="form-grid-3">
-                    <div class="form-group">
-                        <label class="form-label">Hiring Company</label>
-                        <input type="text" id="form-promote-company" class="form-input" placeholder="e.g. Amazon, Google" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Offered Role / Designation</label>
-                        <input type="text" id="form-promote-role" class="form-input" placeholder="e.g. SDE-1" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Offered CTC / Package (LPA)</label>
-                        <input type="number" id="form-promote-package" class="form-input" min="0" step="0.5" required>
-                    </div>
-                </div>
-
-                <div class="form-grid-2">
-                    <div class="form-group">
-                        <label class="form-label">Interview Difficulty</label>
-                        <select id="form-promote-difficulty" class="form-select">
-                            <option value="Easy">Easy</option>
-                            <option value="Medium" selected>Medium</option>
-                            <option value="Hard">Hard</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Drive Mode</label>
-                        <select id="form-promote-mode" class="form-select">
-                            <option value="On-Campus" selected>On-Campus Drive</option>
-                            <option value="Off-Campus">Off-Campus Referral / Contest</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Round-by-Round Breakdown (Rounds & Questions Asked)</label>
-                    <textarea id="form-promote-rounds" class="form-textarea" rows="3" placeholder="Round 1: Online Coding&#10;Round 2: Technical Interview&#10;Round 3: HR & Managerial" required></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Preparation Strategy & Key Resources</label>
-                    <textarea id="form-promote-prep" class="form-textarea" rows="2" placeholder="Key topics and resources used..." required></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">Golden Advice for Juniors</label>
-                    <textarea id="form-promote-advice" class="form-textarea" rows="2" placeholder="Tips for juniors appearing for placements..."></textarea>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline btn-cancel" onclick="closePromoteModal()">Cancel</button>
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-award"></i> Publish to Alumni Hub</button>
-                </div>
-            </form>
-        </div>
     <!-- ========================================== -->
     <!-- MODAL: DOWNLOAD SPECIFIC STUDENT REPORT    -->
     <!-- ========================================== -->

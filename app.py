@@ -19,9 +19,10 @@ except Exception as _pdf_err:
     generate_resume_pdf_report = None
     print(f"[Notice] resume_report_generator not yet available: {_pdf_err}")
 try:
-    from excel_report_generator import generate_students_excel_report
+    from excel_report_generator import generate_students_excel_report, generate_resume_history_excel_report
 except Exception as _excel_err:
     generate_students_excel_report = None
+    generate_resume_history_excel_report = None
     print(f"[Notice] excel_report_generator not yet available: {_excel_err}")
 from nlp_engine import (
     extract_text_from_pdf_bytes,
@@ -41,10 +42,6 @@ from nlp_engine import (
 )
 from database import (
     init_database,
-    get_all_alumni_experiences,
-    add_alumni_experience,
-    upvote_alumni_experience,
-    promote_student_to_alumni,
     get_quiz_questions,
     get_all_job_profiles,
     get_faculty_dashboard_stats,
@@ -54,37 +51,37 @@ from database import (
     update_student_progress,
     delete_student,
     authenticate_student,
-    authenticate_alumni,
-    add_alumni_account,
-    get_all_alumni_accounts,
-    get_alumni_account_by_id,
-    delete_alumni_account,
-    delete_alumni_experience,
-    parse_interview_rounds,
     add_mcq_question,
     delete_mcq_question,
-    get_alumni_contributed_questions,
-    get_contributing_alumni_list,
     get_admin_dashboard_stats,
     get_placement_analytics_data,
-    get_alumni_outreach_metrics,
-    record_alumni_outreach,
-    update_alumni_inquiry_status,
     record_student_quiz_completion,
     get_db_connection,
     get_faculty_profile,
     update_faculty_profile,
     is_hard_refresh_lockout_enabled,
     set_hard_refresh_lockout_enabled,
-    update_alumni_account,
     add_resume_analysis_record,
     update_resume_analysis_mocktest,
     get_student_resume_history,
     get_student_resume_detail,
     get_distinct_resume_count,
-    get_all_students_for_excel_report
+    get_all_students_for_excel_report,
+    authenticate_faculty,
+    get_all_faculty_accounts,
+    add_faculty_account,
+    update_faculty_account_profile,
+    toggle_faculty_account_status,
+    delete_faculty_account,
+    get_all_students_resume_history,
+    get_resume_record_with_student
 )
 from mock_test_engine import generate_tailored_mock_test, get_learn_anything_url
+from tutorial_video_mapper import (
+    get_tutorial_video_file,
+    match_tutorial_videos_for_mistakes,
+    normalize_base_url
+)
 from sample_resumes import SAMPLE_RESUMES
 from hiring_dataset import (
     load_45_companies,
@@ -172,12 +169,10 @@ def security_shield_filter():
         auth_exempt = (
             raw_path.startswith('/static/') or
             raw_path in ('/favicon.ico', '/robots.txt') or
-            raw_path in ('/student/login', '/login', '/alumni/login') or
-            (raw_path == '/admin' and not session.get('admin_logged_in')) or
+            raw_path in ('/student/login', '/login') or
+            (raw_path in ('/admin', '/faculty', '/admin/login') and not session.get('admin_logged_in')) or
             raw_path.startswith('/api/student/login') or
             raw_path.startswith('/api/student/verify-2fa') or
-            raw_path.startswith('/api/alumni/login') or
-            raw_path.startswith('/api/alumni/verify-2fa') or
             raw_path.startswith('/api/admin/login') or
             raw_path.startswith('/api/admin/verify-2fa') or
             raw_path.startswith('/api/security/policy') or
@@ -215,16 +210,51 @@ def apply_security_headers(response):
     response.headers['Server'] = 'CloudGuard/4.2 (Anti-Inspection Active)'
 
     # Prevent disk caching for dynamic API responses and authenticated sessions
-    if request.path == '/' or request.path.startswith('/api/') or request.path.startswith('/admin') or request.path.startswith('/student') or request.path.startswith('/alumni') or request.path.startswith('/faculty'):
+    if request.path == '/' or request.path.startswith('/api/') or request.path.startswith('/admin') or request.path.startswith('/student') or request.path.startswith('/faculty'):
         response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
         response.headers['Pragma'] = 'no-cache'
         response.headers['Expires'] = '0'
 
     return response
 
+def _get_request_base_url() -> str:
+    """Resolves the active external base URL from the current Flask request."""
+    try:
+        base_url = request.host_url.rstrip('/')
+        if request.headers.get('X-Forwarded-Proto') == 'https' and base_url.startswith('http://'):
+            base_url = 'https://' + base_url[7:]
+        if 'pnpstudio.in' in base_url and base_url.startswith('http://'):
+            base_url = 'https://' + base_url[7:]
+        return normalize_base_url(base_url)
+    except Exception:
+        return normalize_base_url(None)
+
+
+@app.route('/tutorials/watch/<video_id>', methods=['GET'])
+def watch_tutorial_video(video_id):
+    """Renders the HTML5 tutorial video player page for a specific remediation video."""
+    video = get_tutorial_video_file(video_id)
+    if not video:
+        return "Tutorial video not found or unavailable.", 404
+    return render_template('tutorial_player.html', video=video)
+
+
+@app.route('/tutorials/stream/<video_id>', methods=['GET'])
+def stream_tutorial_video(video_id):
+    """Streams the validated MP4 tutorial video file with byte-range seeking support."""
+    video = get_tutorial_video_file(video_id)
+    if not video:
+        return jsonify({"success": False, "error": "Tutorial video not found or unavailable."}), 404
+    return send_file(
+        video['abs_path'],
+        mimetype='video/mp4',
+        conditional=True
+    )
+
+
 @app.route('/robots.txt')
 def robots_txt():
-    content = "User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /static/js/\nDisallow: /student/\nDisallow: /alumni/\n"
+    content = "User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /static/js/\nDisallow: /student/\n"
     return content, 200, {'Content-Type': 'text/plain'}
 
 @app.route('/favicon.ico')
@@ -262,14 +292,13 @@ def index():
     Primary Landing Page:
     - If faculty is logged in, redirects to /admin.
     - If student is logged in, renders the main AI Career Companion platform.
-    - If alumni is logged in, renders their profile dashboard (or platform if ?view=platform).
     - If unauthenticated, redirects to Student Login Portal (/student/login).
     """
     if session.get('admin_logged_in'):
         return redirect('/admin')
 
     if session.get('student_logged_in'):
-        # Ensure lingering admin or alumni sessions do not conflict with active student session
+        # Ensure lingering admin sessions do not conflict with active student session
         session.pop('admin_logged_in', None)
         session.pop('admin_user', None)
         session.pop('faculty_name', None)
@@ -317,29 +346,6 @@ def index():
         }
         return render_template('index.html', user=current_user)
 
-    if session.get('alumni_logged_in'):
-        session.pop('admin_logged_in', None)
-        if request.args.get('view') == 'platform':
-            name_val = session.get('alumni_name', 'Alumni Mentor')
-            parts = [p for p in name_val.split() if p]
-            initials = "".join([p[0].upper() for p in parts[:2]]) if parts else "AL"
-            current_user = {
-                "name": name_val,
-                "initials": initials,
-                "id": session.get('alumni_id', ''),
-                "type": "alumni",
-                "branch": "Verified Placed Alumni Mentor",
-                "batch_year": "Alumni Network",
-                "ats_score": 92,
-                "quizzes_completed": 10,
-                "resumes_analyzed": session.get('resume_upload_count', 1),
-                "readiness_status": "Placed",
-                "target_company": "Industry Mentor",
-                "dashboard_url": "/alumni/profile"
-            }
-            return render_template('index.html', user=current_user)
-        return redirect('/alumni/profile')
-
     if session.get('admin_logged_in'):
         # Faculty belongs in the Faculty Console
         return redirect('/admin')
@@ -350,18 +356,12 @@ def index():
 
 @app.route('/login')
 @app.route('/student')
-@app.route('/alumni/login')
 def login_gateway():
     """Redirects unauthenticated users to the login portal."""
     if session.get('admin_logged_in'):
         return redirect('/admin')
-    if session.get('alumni_logged_in'):
-        return redirect('/alumni/profile')
     if session.get('student_logged_in'):
         return redirect('/')
-    # If route is /alumni/login, pass query param to active tab
-    if request.path == '/alumni/login':
-        return redirect('/student/login?role=alumni')
     return redirect('/student/login')
 
 
@@ -380,8 +380,6 @@ def handle_404(e):
         return redirect('/admin')
     if session.get('student_logged_in'):
         return redirect('/')
-    if session.get('alumni_logged_in'):
-        return redirect('/alumni/profile')
     return redirect('/student/login')
 
 @app.errorhandler(Exception)
@@ -393,8 +391,6 @@ def handle_exception(e):
                 return redirect('/admin')
             if session.get('student_logged_in'):
                 return redirect('/')
-            if session.get('alumni_logged_in'):
-                return redirect('/alumni/profile')
             return redirect('/student/login')
         # Return JSON for all API routes
         if request.path.startswith('/api/'):
@@ -799,14 +795,13 @@ def match_job():
 
 @app.route('/api/quiz/questions', methods=['GET'])
 def fetch_quiz_questions():
-    """Fetches randomized practice MCQs filtered by subject, company, difficulty, or specific alumni mentor."""
+    """Fetches randomized practice MCQs filtered by subject, company, or difficulty."""
     subject = request.args.get('subject', 'all')
     company = request.args.get('company', 'all')
     difficulty = request.args.get('difficulty', 'all')
-    alumni = request.args.get('alumni', 'all')
     limit = int(request.args.get('limit', 10))
 
-    questions = get_quiz_questions(subject=subject, company=company, difficulty=difficulty, alumni=alumni, limit=limit)
+    questions = get_quiz_questions(subject=subject, company=company, difficulty=difficulty, limit=limit)
     # Sanitize correct answer from initial question list sent to client for test security
     client_questions = []
     for q in questions:
@@ -941,11 +936,11 @@ def generate_mock_test():
         try:
             conn = get_db_connection()
             cur = conn.cursor()
-            cur.execute("SELECT skills, full_analysis FROM resume_analysis_history WHERE id = ?", (latest_hist_id,))
+            cur.execute("SELECT skills_json, full_analysis_json FROM student_resume_history WHERE id = ?", (latest_hist_id,))
             row = cur.fetchone()
             conn.close()
             if row:
-                full_an = json.loads(row["full_analysis"]) if isinstance(row["full_analysis"], str) else (row["full_analysis"] or {})
+                full_an = json.loads(row["full_analysis_json"]) if isinstance(row["full_analysis_json"], str) else (row["full_analysis_json"] or {})
                 matched_company_skills = full_an.get("company_skills_intelligence", {}).get("matched_company_skills", [])
         except Exception:
             pass
@@ -1027,7 +1022,7 @@ def submit_mock_test():
             correct_count += 1
             skill_breakdown[skill]["correct"] += 1
 
-        detailed_review.append({
+        review_item = {
             "id": qid,
             "question": q.get('question', ''),
             "skill": skill,
@@ -1038,7 +1033,10 @@ def submit_mock_test():
             "is_attempted": is_attempted,
             "explanation": q.get('explanation', ''),
             "options": q.get('options', {})
-        })
+        }
+        if q.get('tutorial_video_id'):
+            review_item["tutorial_video_id"] = q.get('tutorial_video_id')
+        detailed_review.append(review_item)
 
     # Calculate skill percentages & separate verified vs negative side skills
     negative_skills = []
@@ -1134,6 +1132,15 @@ def submit_mock_test():
     resume_record_id = data.get('resume_record_id') or session.get('active_resume_test', {}).get('resume_record_id') or session.get('latest_resume_history_id')
     time_fmt = f"{time_taken_seconds // 60}m {time_taken_seconds % 60}s" if time_taken_seconds > 0 else "N/A"
 
+    # Match ONLY tutorial videos corresponding to the specific mistakes the user made
+    mistakes_only = [r for r in detailed_review if not r.get("is_correct")]
+    recommended_videos = match_tutorial_videos_for_mistakes(
+        mistakes=mistakes_only,
+        skill_breakdown=skill_breakdown,
+        base_url=_get_request_base_url(),
+        max_videos=4
+    )
+
     mocktest_summary = {
         "score_percentage": score_pct,
         "rating": rating,
@@ -1149,6 +1156,9 @@ def submit_mock_test():
         "verified_skills": verified_skills,
         "growth_plan": growth_plan,
         "learning_resources": learning_resources,
+        "detailed_review": detailed_review,
+        "mistakes": mistakes_only,
+        "recommended_videos": recommended_videos,
         "completed_at": datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     }
 
@@ -1192,6 +1202,8 @@ def submit_mock_test():
         "growth_plan": growth_plan,
         "learning_resources": learning_resources,
         "detailed_review": detailed_review,
+        "mistakes": mistakes_only,
+        "recommended_videos": recommended_videos,
         "report_unlocked": True,
         "resume_record_id": resume_record_id,
         "download_report_url": f"/api/student/resume-report/{resume_record_id}" if resume_record_id else "/api/resume/download-latest-report"
@@ -1218,96 +1230,6 @@ def mock_interview_evaluate():
         "success": True,
         "evaluation": evaluation
     })
-
-
-# ==========================================
-# ALUMNI EXPERIENCE ENDPOINTS
-# ==========================================
-
-@app.route('/api/alumni/experiences', methods=['GET'])
-def fetch_alumni_experiences():
-    """Fetches alumni interview experiences with optional filters."""
-    company = request.args.get('company')
-    difficulty = request.args.get('difficulty')
-    search = request.args.get('search')
-
-    experiences = get_all_alumni_experiences(company=company, difficulty=difficulty, search=search)
-    return jsonify({
-        "success": True,
-        "count": len(experiences),
-        "experiences": experiences
-    })
-
-
-@app.route('/api/alumni/submit', methods=['POST'])
-def submit_alumni_experience():
-    """Allows alumni / seniors to submit their placement journey & interview rounds."""
-    data = request.json or request.form.to_dict()
-
-    if not data.get('student_name') or not data.get('company') or not data.get('role'):
-        return jsonify({"error": "Please fill in all required fields (Name, Company, Role)."}), 400
-
-    new_id = add_alumni_experience(data)
-    return jsonify({
-        "success": True,
-        "message": "Alumni interview experience published successfully! Thank you for guiding your juniors.",
-        "id": new_id
-    })
-
-
-@app.route('/api/alumni/upvote/<int:exp_id>', methods=['POST'])
-def upvote_experience(exp_id):
-    """Increments helpful upvote count on an alumni experience."""
-    new_upvotes = upvote_alumni_experience(exp_id)
-    return jsonify({"success": True, "message": "Upvoted!", "upvotes": new_upvotes})
-
-
-@app.route('/alumni/directory', methods=['GET'])
-@app.route('/alumni/all', methods=['GET'])
-def alumni_directory():
-    """Renders the dedicated line-by-line Alumni Placement Directory page."""
-    if session.get('admin_logged_in'):
-        return redirect('/admin/alumni')
-
-    current_user = None
-    if session.get('student_logged_in'):
-        student_id = session.get('student_id')
-        student_db = get_student_by_id(int(student_id)) if student_id else None
-        name_val = (student_db.get('name') if student_db else None) or session.get('student_name', 'Student')
-        parts = [p for p in name_val.split() if p]
-        initials = "".join([p[0].upper() for p in parts[:2]]) if parts else "ST"
-        current_user = {
-            "name": name_val,
-            "initials": initials,
-            "id": student_id,
-            "type": "student",
-            "dashboard_url": "/student/profile"
-        }
-    elif session.get('alumni_logged_in'):
-        name_val = session.get('alumni_name', 'Alumni Mentor')
-        parts = [p for p in name_val.split() if p]
-        initials = "".join([p[0].upper() for p in parts[:2]]) if parts else "AL"
-        current_user = {
-            "name": name_val,
-            "initials": initials,
-            "id": session.get('alumni_id', ''),
-            "type": "alumni",
-            "dashboard_url": "/alumni/profile"
-        }
-
-    experiences = get_all_alumni_experiences()
-    # Enrich records with guaranteed email and LinkedIn URL
-    for exp in experiences:
-        name = exp.get('student_name', 'Senior')
-        company = exp.get('company', 'Tech')
-        if not exp.get('email'):
-            slug = name.lower().replace(' ', '.')
-            domain = company.lower().replace(' ', '')
-            exp['email'] = f"{slug}@{domain}.com"
-        if not exp.get('linkedin_url'):
-            exp['linkedin_url'] = f"https://www.linkedin.com/search/results/all/?keywords={name}%20{company}"
-
-    return render_template('alumni_directory.html', alumni_list=experiences, user=current_user)
 
 
 # ==========================================
@@ -1382,8 +1304,6 @@ def student_login_page():
         return redirect('/admin')
     if session.get('student_logged_in'):
         return redirect('/')
-    if session.get('alumni_logged_in'):
-        return redirect('/alumni/profile')
     return render_template('student_login.html')
 
 
@@ -1422,8 +1342,6 @@ def student_history_page():
     """Renders the Resume Analysis History page for ongoing students."""
     if session.get('admin_logged_in'):
         return redirect('/admin')
-    if session.get('alumni_logged_in'):
-        return redirect('/alumni/profile')
     if not session.get('student_logged_in'):
         return redirect('/student/login')
 
@@ -1801,7 +1719,7 @@ def api_student_resume_report_download(record_id):
             return jsonify({"success": False, "error": f"PDF generator initializing: {_e}"}), 503
 
     try:
-        pdf_bytes = generate_resume_pdf_report(student_db, record)
+        pdf_bytes = generate_resume_pdf_report(student_db, record, base_url=_get_request_base_url())
         clean_raw = str(record.get('filename') or 'Resume').replace('.pdf', '')
         clean_fn = re.sub(r'[^a-zA-Z0-9_\-]', '_', clean_raw)
         download_name = f"{clean_fn}_Performance_Report.pdf"
@@ -1891,11 +1809,18 @@ def api_resume_download_latest_report():
         mock_data = payload.get('mocktest_data')
         mock_score = payload.get('mocktest_score')
         mock_rating = payload.get('mocktest_rating')
-        if mock_score is None and session.get('latest_mocktest_result'):
-            sess_m = session.get('latest_mocktest_result', {})
+        sess_m = session.get('latest_mocktest_result') or {}
+        if mock_score is None and sess_m:
             mock_score = sess_m.get('score_percentage')
             mock_rating = sess_m.get('rating')
             mock_data = sess_m
+        elif isinstance(mock_data, dict) and sess_m:
+            if not mock_data.get('detailed_review') and sess_m.get('detailed_review'):
+                mock_data['detailed_review'] = sess_m.get('detailed_review')
+            if not mock_data.get('mistakes') and sess_m.get('mistakes'):
+                mock_data['mistakes'] = sess_m.get('mistakes')
+            if not mock_data.get('recommended_videos') and sess_m.get('recommended_videos'):
+                mock_data['recommended_videos'] = sess_m.get('recommended_videos')
 
         record = {
             "id": payload.get('history_record_id', 0),
@@ -1925,7 +1850,7 @@ def api_resume_download_latest_report():
             except Exception as _e:
                 return jsonify({"success": False, "error": f"PDF generator initializing: {_e}"}), 503
 
-        pdf_bytes = generate_resume_pdf_report(student_info, record)
+        pdf_bytes = generate_resume_pdf_report(student_info, record, base_url=_get_request_base_url())
         clean_raw = str(record.get('filename') or 'Resume').replace('.pdf', '')
         clean_fn = re.sub(r'[^a-zA-Z0-9_\-]', '_', clean_raw)
         download_name = f"{clean_fn}_Performance_Report.pdf"
@@ -1965,9 +1890,6 @@ def student_auth_login():
     session.pop('admin_logged_in', None)
     session.pop('admin_user', None)
     session.pop('faculty_name', None)
-    session.pop('alumni_logged_in', None)
-    session.pop('alumni_id', None)
-    session.pop('alumni_name', None)
 
     data = request.json or request.form.to_dict()
     identifier = (data.get('identifier') or data.get('roll_no') or '').strip()
@@ -2023,9 +1945,6 @@ def student_verify_2fa():
         session.pop('admin_logged_in', None)
         session.pop('admin_user', None)
         session.pop('faculty_name', None)
-        session.pop('alumni_logged_in', None)
-        session.pop('alumni_id', None)
-        session.pop('alumni_name', None)
 
         session['student_logged_in'] = True
         session['student_id'] = student_id
@@ -2102,264 +2021,6 @@ def student_update_profile():
     return jsonify({"success": True, "message": "Profile updated successfully!", "student": student})
 
 
-# ==========================================
-# ALUMNI STUDENT PORTAL & AUTHENTICATION
-# ==========================================
-
-@app.route('/alumni/profile', methods=['GET'])
-def alumni_profile_page():
-    """Renders the logged-in Alumni's Profile Dashboard."""
-    if session.get('admin_logged_in'):
-        return redirect('/admin')
-    if not session.get('alumni_logged_in'):
-        return redirect('/student/login?role=alumni')
-
-    alumni_id = session.get('alumni_id', '')
-    alumni_name = session.get('alumni_name', 'Alumni Mentor')
-    acc = get_alumni_account_by_id(alumni_id)
-    if acc:
-        alumni_data = {
-            "id": acc['alumni_id'],
-            "name": acc['name'],
-            "roll_no": acc['alumni_id'],
-            "batch_year": acc['batch_year'],
-            "branch": acc['branch'],
-            "email": acc['email'],
-            "company": acc['company'],
-            "role": acc['role'],
-            "package_lpa": acc['package_lpa'],
-            "placement_status": "Placed"
-        }
-    else:
-        return redirect('/student/login?role=alumni')
-
-    # Compute 2-letter initials (e.g. Riya Modi -> RM)
-    parts = [p.strip() for p in alumni_data['name'].strip().split() if p.strip()]
-    if len(parts) >= 2:
-        alumni_data['initials'] = (parts[0][0] + parts[1][0]).upper()
-    elif parts:
-        alumni_data['initials'] = parts[0][:2].upper()
-    else:
-        alumni_data['initials'] = 'AL'
-
-    metrics = get_alumni_outreach_metrics(alumni_id)
-    return render_template('alumni_profile.html', alumni=alumni_data, metrics=metrics)
-
-
-@app.route('/api/alumni/update-profile', methods=['POST'])
-def alumni_update_profile():
-    """Allows logged-in alumni to update their profile details (company, role, package, phone, email, name, password)."""
-    if not session.get('alumni_logged_in') or not session.get('alumni_id'):
-        return jsonify({"error": "Unauthorized"}), 401
-    
-    data = request.json or request.form.to_dict()
-    alumni_id = session.get('alumni_id')
-    
-    success = update_alumni_account(alumni_id, data)
-    if not success:
-        return jsonify({"error": "Failed to update alumni profile or account not found."}), 400
-    
-    if data.get('name'):
-        session['alumni_name'] = data['name'].strip()
-        
-    return jsonify({
-        "success": True, 
-        "message": "Alumni profile updated successfully!"
-    })
-
-
-@app.route('/api/alumni/dashboard-stats', methods=['GET'])
-def alumni_dashboard_stats():
-    """Returns analytics data on students who approached the alumni via Gmail and LinkedIn."""
-    if not session.get('alumni_logged_in'):
-        return jsonify({"success": False, "error": "Unauthorized"}), 401
-    
-    alumni_identifier = session.get('alumni_id', '')
-    metrics = get_alumni_outreach_metrics(alumni_identifier)
-    return jsonify({
-        "success": True,
-        "metrics": metrics
-    })
-
-
-@app.route('/api/alumni/track-outreach', methods=['POST'])
-def alumni_track_outreach():
-    """Tracks student outreach (e.g. Gmail inquiry click or LinkedIn approach)."""
-    data = request.json or request.form.to_dict()
-    alumni_id = data.get('alumni_id') or data.get('alumni_email') or ''
-    channel = data.get('channel', 'gmail')
-    student_name = data.get('student_name', session.get('student_name', 'Student Candidate'))
-    student_email = data.get('student_email', 'student@itm.ac.in')
-    student_branch = data.get('student_branch', 'Computer Science')
-    target_company = data.get('target_company', 'Company')
-    query_topic = data.get('query_topic', 'Placement interview guidance & mentorship request')
-
-    new_id = record_alumni_outreach(alumni_id, channel, student_name, student_email, student_branch, target_company, query_topic)
-    return jsonify({
-        "success": True,
-        "message": f"Outreach via {channel.upper()} recorded.",
-        "outreach_id": new_id
-    })
-
-
-@app.route('/api/alumni/update-inquiry-status/<int:inquiry_id>', methods=['POST'])
-def alumni_update_inquiry_status(inquiry_id):
-    """Updates the resolution status of a student inquiry."""
-    if not session.get('alumni_logged_in'):
-        return jsonify({"success": False, "error": "Unauthorized"}), 401
-    
-    data = request.json or request.form.to_dict()
-    new_status = data.get('status', 'Replied')
-    update_alumni_inquiry_status(inquiry_id, new_status)
-    return jsonify({
-        "success": True,
-        "message": f"Inquiry status updated to '{new_status}'."
-    })
-
-
-@app.route('/api/admin/alumni/create-login', methods=['POST'])
-@admin_required
-def admin_create_alumni_login():
-    """Admin directly registers an alumni student and creates their login account with 2FA."""
-    data = request.json or request.form.to_dict()
-    name = data.get('name', '').strip()
-    alumni_id = data.get('alumni_id') or data.get('roll_no', '').strip().upper()
-    email = data.get('email', '').strip()
-    company = data.get('company', '').strip()
-    role = data.get('role', 'Software Engineer').strip()
-    pkg = float(data.get('package_lpa') or 0)
-    password = data.get('password', 'alumni123').strip()
-    sec_key = data.get('security_key_2fa') or alumni_id
-
-    if not name or not alumni_id or not company:
-        return jsonify({"error": "Full Name, Alumni User ID, and Company are required."}), 400
-
-    data['alumni_id'] = alumni_id
-    data['password'] = password
-    data['security_key_2fa'] = sec_key
-    try:
-        new_acc_id = add_alumni_account(data)
-
-        # Also publish to alumni_experiences table for Alumni Hub
-        parsed_rounds = parse_interview_rounds(data.get("rounds", []), data.get("branch", "Computer Science"), company)
-        prep_tips = data.get("preparation_tips", "Consistent practice on core fundamentals and problem solving.").strip()
-        advice = data.get("advice_to_juniors", "Focus on conceptual clarity and communication.").strip()
-
-        add_alumni_experience({
-            "student_name": name,
-            "batch_year": data.get("batch_year", "2024"),
-            "email": email,
-            "company": company,
-            "role": role,
-            "package_lpa": pkg,
-            "offer_type": data.get("offer_type", "On-Campus"),
-            "difficulty": data.get("difficulty", "Medium"),
-            "status": "Selected",
-            "rounds": parsed_rounds,
-            "preparation_tips": prep_tips,
-            "advice_to_juniors": advice
-        })
-
-        return jsonify({
-            "success": True,
-            "message": f"🎉 Alumni Account Created for {name}! User ID: {alumni_id} | Password: {password}",
-            "id": new_acc_id
-        })
-    except Exception as e:
-        return jsonify({"error": f"Failed to create alumni account: {str(e)}"}), 400
-
-
-@app.route('/api/alumni/login', methods=['POST'])
-def alumni_auth_login():
-    """Step 1: Authenticates alumni credentials and initiates 2FA verification."""
-    data = request.json or request.form.to_dict()
-    identifier = data.get('identifier', '').strip()
-    password = data.get('password', '').strip()
-
-    if not identifier or not password:
-        return jsonify({"success": False, "error": "User ID and Password are required."}), 400
-
-    alumni = authenticate_alumni(identifier, password)
-    if alumni:
-        session['pending_2fa_type'] = 'alumni'
-        session['pending_2fa_alumni_id'] = alumni['id']
-        session['pending_2fa_alumni_name'] = alumni['name']
-        session['pending_2fa_alumni_code'] = alumni.get('security_key_2fa') or alumni['roll_no']
-
-        return jsonify({
-            "success": True,
-            "require_2fa": True,
-            "alumni_name": alumni['name'],
-            "message": f"Credentials verified for {alumni['name']}! Enter your 2FA security key to continue."
-        })
-    else:
-        return jsonify({
-            "success": False,
-            "error": "Invalid Alumni User ID or Password. Please check your credentials."
-        }), 401
-
-
-@app.route('/api/alumni/verify-2fa', methods=['POST'])
-def alumni_verify_2fa():
-    """Step 2: Validates 2FA code '24C1103' for Alumni Portal."""
-    data = request.json or request.form.to_dict()
-    code = data.get('code', '').strip().upper()
-
-    if session.get('pending_2fa_type') != 'alumni':
-        return jsonify({"success": False, "error": "No pending 2FA session found. Please log in again."}), 400
-
-    expected_code = session.get('pending_2fa_alumni_code', '').strip().upper()
-
-    if code and expected_code and code == expected_code:
-        alumni_id = session.pop('pending_2fa_alumni_id', '')
-        alumni_name = session.pop('pending_2fa_alumni_name', 'Alumni Mentor')
-        session.pop('pending_2fa_alumni_code', None)
-        session.pop('pending_2fa_type', None)
-
-        # Clear any student or admin sessions
-        session.pop('student_logged_in', None)
-        session.pop('student_id', None)
-        session.pop('student_name', None)
-        session.pop('student_roll_no', None)
-        session.pop('admin_logged_in', None)
-        session.pop('admin_user', None)
-        session.pop('faculty_name', None)
-
-        session['alumni_logged_in'] = True
-        session['alumni_id'] = alumni_id
-        session['alumni_name'] = alumni_name
-
-        resp = make_response(jsonify({
-            "success": True,
-            "message": f"2FA Verified! Welcome {alumni_name}.",
-            "redirect_url": "/alumni/profile"
-        }))
-        resp.delete_cookie('hard_refresh_lockout', path='/')
-        return resp
-    else:
-        return jsonify({
-            "success": False,
-            "error": "Incorrect 2FA Security Key. Please enter your valid 2FA code."
-        }), 401
-
-
-@app.route('/api/alumni/logout', methods=['POST', 'GET'])
-def alumni_auth_logout():
-    """Logs out alumni and destroys session."""
-    session.pop('alumni_logged_in', None)
-    session.pop('alumni_id', None)
-    session.pop('alumni_name', None)
-    session.pop('pending_2fa_type', None)
-    session.pop('pending_2fa_alumni_code', None)
-    if request.method == 'GET':
-        return redirect('/student/login?role=alumni')
-    return jsonify({"success": True, "redirect_url": "/student/login?role=alumni"})
-
-
-# ==========================================
-# ADMIN AUTHENTICATION & CONTROL PORTAL
-# ==========================================
-
 def get_faculty_display_user():
     """Returns the current faculty name and computed 2-letter initials (e.g. Riya Modi -> RM)."""
     fac_p = get_faculty_profile()
@@ -2376,36 +2037,39 @@ def get_faculty_display_user():
 
 @app.route('/admin', methods=['GET'])
 def admin_portal():
-    """Renders the standalone Faculty Dashboard or Login Page."""
+    """Renders the standalone Faculty/Admin Dashboard or Login Page."""
     if session.get('admin_logged_in'):
         name, initials = get_faculty_display_user()
-        return render_template('admin.html', admin_user=name, admin_initials=initials)
+        return render_template('admin.html', admin_user=name, admin_initials=initials, admin_role=session.get('admin_role', 'admin'))
     return render_template('admin_login.html')
-
-@app.route('/admin/alumni', methods=['GET'])
-def admin_alumni_portal():
-    """Renders the Faculty Alumni Records page."""
-    if session.get('admin_logged_in'):
-        name, initials = get_faculty_display_user()
-        return render_template('admin_alumni.html', admin_user=name, admin_initials=initials)
-    return redirect(url_for('admin_portal'))
 
 @app.route('/admin/settings', methods=['GET'])
 def admin_settings_portal():
-    """Renders the Faculty Settings page (for freezing accounts, etc.)."""
+    """Renders the Faculty Settings page (for freezing accounts, faculty logins, etc.)."""
     if session.get('admin_logged_in'):
         name, initials = get_faculty_display_user()
-        return render_template('admin_settings.html', admin_user=name, admin_initials=initials)
+        return render_template('admin_settings.html', admin_user=name, admin_initials=initials, admin_role=session.get('admin_role', 'admin'))
+    return redirect(url_for('admin_portal'))
+
+@app.route('/admin/resume-history', methods=['GET'])
+@app.route('/faculty/resume-history', methods=['GET'])
+def admin_resume_history_portal():
+    """Renders the All Students Resume Analysis History console for Faculty & Admin."""
+    if session.get('admin_logged_in'):
+        name, initials = get_faculty_display_user()
+        return render_template(
+            'admin_resume_history.html',
+            admin_user=name,
+            admin_initials=initials,
+            admin_role=session.get('admin_role', 'admin'),
+            initial_student_filter=request.args.get('student_id', '')
+        )
     return redirect(url_for('admin_portal'))
 
 # Route aliases for /faculty
 @app.route('/faculty', methods=['GET'])
 def faculty_portal():
     return admin_portal()
-
-@app.route('/faculty/alumni', methods=['GET'])
-def faculty_alumni_portal():
-    return admin_alumni_portal()
 
 @app.route('/faculty/settings', methods=['GET'])
 def faculty_settings_portal():
@@ -2414,16 +2078,16 @@ def faculty_settings_portal():
 @app.route('/admin/analytics', methods=['GET'])
 @app.route('/faculty/analytics', methods=['GET'])
 def admin_analytics_portal():
-    """Renders the Placement Analytics page with dedicated graphs for ongoing and alumni students."""
+    """Renders the Placement Analytics page with dedicated graphs for ongoing student cohorts."""
     if session.get('admin_logged_in'):
         name, initials = get_faculty_display_user()
-        return render_template('admin_analytics.html', admin_user=name, admin_initials=initials)
+        return render_template('admin_analytics.html', admin_user=name, admin_initials=initials, admin_role=session.get('admin_role', 'admin'))
     return redirect(url_for('admin_portal'))
 
 @app.route('/api/admin/analytics/data', methods=['GET'])
 @admin_required
 def api_admin_analytics_data():
-    """Returns aggregated graph data for ongoing students and alumni placement progress."""
+    """Returns aggregated graph data for ongoing student placement progress."""
     branch = request.args.get('branch', 'all')
     batch = request.args.get('batch', 'all')
     data = get_placement_analytics_data(branch=branch, batch=batch)
@@ -2463,7 +2127,8 @@ def faculty_profile_page():
     placement_rate = round((placed_st / max(1, total_st)) * 100, 1) if total_st > 0 else 0.0
 
     return render_template('faculty_profile.html', 
-                           faculty=faculty_data, 
+                           faculty=faculty_data,
+                           admin_role=session.get('admin_role', 'admin'),
                            stats={
                                "total_students": total_st,
                                "placed_students": placed_st,
@@ -2493,7 +2158,13 @@ def api_faculty_profile():
     
     # POST - update profile
     data = request.json or request.form.to_dict()
-    update_faculty_profile(data)
+    if session.get('admin_role') == 'faculty' and session.get('faculty_account_id'):
+        update_faculty_account_profile(int(session['faculty_account_id']), data)
+    else:
+        update_faculty_profile(data)
+        if data.get('password'):
+            global ADMIN_PASSWORD
+            ADMIN_PASSWORD = data['password'].strip()
 
     if data.get('name'):
         clean_name = data['name'].strip()
@@ -2509,9 +2180,6 @@ def api_faculty_profile():
         session['faculty_dept'] = data['department'].strip()
     if data.get('designation'):
         session['faculty_designation'] = data['designation'].strip()
-    if data.get('password'):
-        global ADMIN_PASSWORD
-        ADMIN_PASSWORD = data['password'].strip()
 
     updated = get_faculty_profile()
     return jsonify({
@@ -2587,50 +2255,90 @@ def toggle_freeze_student(student_id):
 
 @app.route('/api/admin/login', methods=['POST'])
 def admin_login():
-    """Step 1: Validates admin credentials and initiates 2FA Master Security Key verification."""
+    """Step 1: Validates Master Admin OR Faculty credentials and initiates 2FA verification."""
     data = request.json or request.form.to_dict()
     username = data.get('username', '').strip()
     password = data.get('password', '').strip()
+    login_mode = data.get('login_mode', '').strip().lower()
 
+    # 1. Master Admin Login Check
     fac_p = get_faculty_profile()
-    valid_passwords = [ADMIN_PASSWORD, fac_p.get('password')]
-    if username == ADMIN_USERNAME and (password in valid_passwords):
+    valid_admin_passwords = [ADMIN_PASSWORD, fac_p.get('password')]
+    if username.lower() == ADMIN_USERNAME.lower() and (password in valid_admin_passwords):
         session['pending_2fa_type'] = 'admin'
-
+        session.pop('pending_faculty_account', None)
         return jsonify({
             "success": True,
             "require_2fa": True,
-            "message": "Faculty credentials verified. Enter the 2FA Master Security Key to proceed."
+            "login_role": "admin",
+            "account_name": fac_p.get('name', 'Master Admin'),
+            "message": "Admin credentials verified. Enter the 2FA Master Security Key to proceed."
         })
-    else:
+
+    # 2. Faculty Login Check (username, emp_id, or email in faculty_accounts)
+    faculty_acc = authenticate_faculty(username, password)
+    if faculty_acc:
+        if faculty_acc.get('status') == 'Frozen':
+            return jsonify({
+                "success": False,
+                "error": "Your Faculty account has been frozen by Admin. Please contact Placement Cell Administration."
+            }), 403
+
+        safe_fac = {k: v for k, v in faculty_acc.items() if k != 'password'}
+        session['pending_2fa_type'] = 'faculty_account'
+        session['pending_faculty_account'] = safe_fac
         return jsonify({
-            "success": False,
-            "error": "Invalid username or password. Please try again."
-        }), 401
+            "success": True,
+            "require_2fa": True,
+            "login_role": "faculty",
+            "account_name": faculty_acc.get('name', 'Faculty Member'),
+            "message": f"Faculty credentials verified for {faculty_acc.get('name')}. Enter your 2FA Security Key to proceed."
+        })
+
+    err_msg = (
+        "Invalid Admin username or password."
+        if login_mode == 'admin'
+        else "Invalid Faculty / Admin username, Employee ID, or password. Please try again."
+    )
+    return jsonify({
+        "success": False,
+        "error": err_msg
+    }), 401
 
 
 @app.route('/api/admin/verify-2fa', methods=['POST'])
 def admin_verify_2fa():
-    """Step 2: Validates Master Security Key 'RM1813' for Admin Control Portal."""
+    """Step 2: Validates 2FA Security Key for Master Admin ('RM1813') or Faculty Account."""
     data = request.json or request.form.to_dict()
     code = data.get('code', '').strip().upper()
+    pending_type = session.get('pending_2fa_type')
 
-    if session.get('pending_2fa_type') != 'admin':
+    if pending_type not in ('admin', 'faculty_account'):
         return jsonify({"success": False, "error": "No pending 2FA session found. Please log in again."}), 400
 
-    if code == "RM1813":
-        session.pop('pending_2fa_type', None)
+    # Clear student sessions helper
+    def _clear_other_sessions():
+        for k in ('student_logged_in', 'student_id', 'student_name', 'student_roll_no'):
+            session.pop(k, None)
 
-        # Clear any student or alumni sessions
-        session.pop('student_logged_in', None)
-        session.pop('student_id', None)
-        session.pop('student_name', None)
-        session.pop('student_roll_no', None)
-        session.pop('alumni_logged_in', None)
-        session.pop('alumni_id', None)
-        session.pop('alumni_name', None)
+    if pending_type == 'admin':
+        if code != "RM1813":
+            return jsonify({
+                "success": False,
+                "error": "Incorrect 2FA Master Security Key. Please enter the valid authorization code."
+            }), 401
+
+        session.pop('pending_2fa_type', None)
+        session.pop('pending_faculty_account', None)
+        _clear_other_sessions()
+
+        # Clear any prior faculty-specific overrides
+        for fk in ('faculty_account_id', 'faculty_emp_id', 'faculty_email', 'faculty_phone',
+                   'faculty_dept', 'faculty_designation', 'faculty_office'):
+            session.pop(fk, None)
 
         session['admin_logged_in'] = True
+        session['admin_role'] = 'admin'
         fac_p = get_faculty_profile()
         fac_name = fac_p.get('name', 'Prof. Riya Modi')
         session['admin_user'] = fac_name
@@ -2638,25 +2346,56 @@ def admin_verify_2fa():
 
         resp = make_response(jsonify({
             "success": True,
-            "message": "2FA Master Security Key Verified! Redirecting to Control Portal...",
+            "login_role": "admin",
+            "message": "2FA Master Security Key Verified! Redirecting to Admin Control Portal...",
             "redirect_url": "/admin"
         }))
         resp.delete_cookie('hard_refresh_lockout', path='/')
         return resp
-    else:
+
+    # pending_type == 'faculty_account'
+    fac = session.get('pending_faculty_account') or {}
+    expected_key = str(fac.get('security_key_2fa') or 'FAC1813').strip().upper()
+    if code != expected_key:
         return jsonify({
             "success": False,
-            "error": "Incorrect 2FA Master Security Key. Please enter the valid authorization code."
+            "error": "Incorrect Faculty 2FA Security Key. Please check your assigned key and try again."
         }), 401
+
+    session.pop('pending_2fa_type', None)
+    session.pop('pending_faculty_account', None)
+    _clear_other_sessions()
+
+    session['admin_logged_in'] = True
+    session['admin_role'] = 'faculty'
+    session['faculty_account_id'] = fac.get('id')
+    session['admin_user'] = fac.get('name', 'Faculty Member')
+    session['faculty_name'] = fac.get('name', 'Faculty Member')
+    session['faculty_emp_id'] = fac.get('emp_id', '')
+    session['faculty_email'] = fac.get('email', '')
+    session['faculty_phone'] = fac.get('phone', '')
+    session['faculty_dept'] = fac.get('department', 'Computer Science & Engineering')
+    session['faculty_designation'] = fac.get('designation', 'Faculty Placement Coordinator')
+    session['faculty_office'] = fac.get('office', '')
+
+    resp = make_response(jsonify({
+        "success": True,
+        "login_role": "faculty",
+        "message": f"2FA Verified! Welcome {fac.get('name', 'Faculty')}. Redirecting to Student Resume History...",
+        "redirect_url": "/faculty/resume-history"
+    }))
+    resp.delete_cookie('hard_refresh_lockout', path='/')
+    return resp
 
 
 @app.route('/api/admin/logout', methods=['POST', 'GET'])
 def admin_logout():
-    """Logs out the admin and destroys the session."""
-    session.pop('admin_logged_in', None)
-    session.pop('admin_user', None)
-    session.pop('faculty_name', None)
-    session.pop('pending_2fa_type', None)
+    """Logs out the admin/faculty and destroys the session."""
+    for k in ('admin_logged_in', 'admin_role', 'admin_user', 'faculty_name',
+              'faculty_account_id', 'faculty_emp_id', 'faculty_email', 'faculty_phone',
+              'faculty_dept', 'faculty_designation', 'faculty_office',
+              'pending_2fa_type', 'pending_faculty_account'):
+        session.pop(k, None)
     if request.method == 'GET':
         return redirect('/admin')
     return jsonify({
@@ -2664,6 +2403,211 @@ def admin_logout():
         "message": "Logged out successfully.",
         "redirect_url": "/admin"
     })
+
+
+# ==========================================
+# FACULTY ACCOUNT MANAGEMENT API (MASTER ADMIN)
+# ==========================================
+
+@app.route('/api/admin/faculty-accounts', methods=['GET'])
+@admin_required
+def api_get_faculty_accounts():
+    """Lists all registered Faculty login accounts."""
+    if session.get('admin_role', 'admin') != 'admin':
+        return jsonify({"success": False, "error": "Master Admin authorization required."}), 403
+    accounts = get_all_faculty_accounts()
+    return jsonify({
+        "success": True,
+        "count": len(accounts),
+        "faculty_accounts": accounts
+    })
+
+
+@app.route('/api/admin/faculty-accounts/create', methods=['POST'])
+@admin_required
+def api_create_faculty_account():
+    """Master Admin creates a new Faculty login account."""
+    if session.get('admin_role', 'admin') != 'admin':
+        return jsonify({"success": False, "error": "Only Master Admin can create new Faculty login accounts."}), 403
+    data = request.json or request.form.to_dict()
+    try:
+        new_id = add_faculty_account(data)
+        return jsonify({
+            "success": True,
+            "id": new_id,
+            "message": f"Faculty login for {data.get('name')} ({data.get('username')}) created successfully!"
+        })
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+
+
+@app.route('/api/admin/faculty-accounts/toggle-freeze/<int:fac_id>', methods=['POST'])
+@admin_required
+def api_toggle_faculty_freeze(fac_id):
+    """Master Admin freezes or activates a Faculty login account."""
+    if session.get('admin_role', 'admin') != 'admin':
+        return jsonify({"success": False, "error": "Only Master Admin can manage Faculty account status."}), 403
+    try:
+        new_status = toggle_faculty_account_status(fac_id)
+        return jsonify({
+            "success": True,
+            "new_status": new_status,
+            "message": f"Faculty account is now {new_status}."
+        })
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+
+
+@app.route('/api/admin/faculty-accounts/delete/<int:fac_id>', methods=['DELETE', 'POST'])
+@admin_required
+def api_delete_faculty_account(fac_id):
+    """Master Admin deletes a Faculty login account."""
+    if session.get('admin_role', 'admin') != 'admin':
+        return jsonify({"success": False, "error": "Only Master Admin can delete Faculty accounts."}), 403
+    try:
+        delete_faculty_account(fac_id)
+        return jsonify({
+            "success": True,
+            "message": "Faculty login account removed successfully."
+        })
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+
+
+# ==========================================
+# ALL STUDENTS RESUME ANALYSIS HISTORY & DOWNLOADS (FACULTY & ADMIN)
+# ==========================================
+
+@app.route('/api/admin/resume-history', methods=['GET'])
+@admin_required
+def api_admin_all_resume_history():
+    """Returns every resume analysis record across all students for Faculty & Admin."""
+    search = request.args.get('search', '')
+    branch = request.args.get('branch', 'all')
+    assessment_status = request.args.get('assessment_status', 'all')
+    student_id = request.args.get('student_id', '')
+
+    records = get_all_students_resume_history(
+        search=search,
+        branch=branch,
+        assessment_status=assessment_status,
+        student_id=student_id
+    )
+
+    unique_students = len({str(r.get('student_id')) for r in records if r.get('student_id')})
+    avg_ats = round(sum(float(r.get('ats_score') or 0) for r in records) / len(records), 1) if records else 0.0
+    tests_done = sum(1 for r in records if r.get('test_completed'))
+
+    return jsonify({
+        "success": True,
+        "stats": {
+            "total_analyses": len(records),
+            "unique_students": unique_students,
+            "avg_ats": avg_ats,
+            "tests_completed": tests_done
+        },
+        "records": records
+    })
+
+
+@app.route('/api/admin/resume-history/<int:record_id>', methods=['GET'])
+@admin_required
+def api_admin_resume_history_detail(record_id):
+    """Returns full analysis detail for any single student resume history record."""
+    student_db, record = get_resume_record_with_student(record_id)
+    if not record:
+        return jsonify({"success": False, "error": "Resume analysis record not found."}), 404
+    return jsonify({
+        "success": True,
+        "student": student_db,
+        "record": record
+    })
+
+
+def _stream_resume_record_pdf(record_id: int):
+    """Helper to generate and stream the official PDF report for a specific resume history record."""
+    student_db, record = get_resume_record_with_student(record_id)
+    if not record:
+        return jsonify({"success": False, "error": "Resume analysis record not found."}), 404
+
+    global generate_resume_pdf_report
+    if generate_resume_pdf_report is None:
+        from resume_report_generator import generate_resume_pdf_report
+
+    pdf_bytes = generate_resume_pdf_report(student_db, record, base_url=_get_request_base_url())
+    s_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', str(student_db.get('name', 'Student')))
+    s_roll = re.sub(r'[^a-zA-Z0-9_\-]', '_', str(student_db.get('roll_no', '')))
+    filename = f"{s_name}_{s_roll}_Resume_Analysis_{record_id}.pdf"
+
+    resp = send_file(
+        io.BytesIO(pdf_bytes),
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=filename
+    )
+    resp.headers['Content-Type'] = 'application/pdf'
+    resp.headers['X-Content-Type-Options'] = 'nosniff'
+    resp.headers['Access-Control-Expose-Headers'] = 'Content-Disposition'
+    return resp
+
+
+@app.route('/api/admin/resume-history/<int:record_id>/download-pdf', methods=['GET'])
+@admin_required
+def api_admin_resume_history_download_pdf(record_id):
+    """Downloads the official PDF report for any specific resume analysis record (Faculty & Admin)."""
+    try:
+        return _stream_resume_record_pdf(record_id)
+    except Exception as e:
+        print(f"[Admin Resume Record PDF Error] {e}")
+        return jsonify({"success": False, "error": f"Failed to generate PDF report: {str(e)}"}), 500
+
+
+@app.route('/api/report/download/resume/<int:record_id>', methods=['GET'])
+def api_public_resume_record_pdf_download(record_id):
+    """Direct PDF download link for a specific resume analysis record (used by Excel hyperlinks)."""
+    try:
+        return _stream_resume_record_pdf(record_id)
+    except Exception as e:
+        print(f"[Public Resume Record PDF Error] {e}")
+        return jsonify({"success": False, "error": f"Failed to download report: {str(e)}"}), 500
+
+
+@app.route('/api/admin/resume-history/export-excel', methods=['GET'])
+@admin_required
+def api_admin_resume_history_export_excel():
+    """Exports an Excel workbook of EVERY student's resume analysis history (Faculty & Admin)."""
+    try:
+        global generate_resume_history_excel_report
+        if generate_resume_history_excel_report is None:
+            from excel_report_generator import generate_resume_history_excel_report
+
+        records = get_all_students_resume_history(
+            search=request.args.get('search', ''),
+            branch=request.args.get('branch', 'all'),
+            assessment_status=request.args.get('assessment_status', 'all'),
+            student_id=request.args.get('student_id', '')
+        )
+
+        base_url = request.host_url.rstrip('/')
+        if request.headers.get('X-Forwarded-Proto') == 'https' and base_url.startswith('http://'):
+            base_url = 'https://' + base_url[7:]
+        if 'pnpstudio.in' in base_url and base_url.startswith('http://'):
+            base_url = 'https://' + base_url[7:]
+
+        file_bytes, mimetype, filename = generate_resume_history_excel_report(records, base_url=base_url)
+        resp = send_file(
+            io.BytesIO(file_bytes),
+            mimetype=mimetype,
+            as_attachment=True,
+            download_name=filename
+        )
+        resp.headers['Content-Type'] = mimetype
+        resp.headers['X-Content-Type-Options'] = 'nosniff'
+        resp.headers['Access-Control-Expose-Headers'] = 'Content-Disposition'
+        return resp
+    except Exception as e:
+        print(f"[Admin Resume History Excel Export Error] {e}")
+        return jsonify({"success": False, "error": f"Failed to export resume history Excel: {str(e)}"}), 500
 
 
 @app.route('/api/admin/stats', methods=['GET'])
@@ -2856,7 +2800,7 @@ def api_admin_specific_student_report_pdf(student_id):
             except Exception as _e:
                 return jsonify({"success": False, "error": f"PDF generator initializing: {_e}"}), 503
 
-        pdf_bytes = generate_resume_pdf_report(student_db, record)
+        pdf_bytes = generate_resume_pdf_report(student_db, record, base_url=_get_request_base_url())
         s_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', str(student_db.get('name', 'Student')))
         s_roll = re.sub(r'[^a-zA-Z0-9_\-]', '_', str(student_db.get('roll_no', '')))
         filename = f"{s_name}_{s_roll}_Performance_Report.pdf"
@@ -2973,7 +2917,7 @@ def api_public_student_report_download(identifier, subpath=None):
             except Exception as _e:
                 return jsonify({"success": False, "error": f"PDF generator initializing: {_e}"}), 503
 
-        pdf_bytes = generate_resume_pdf_report(student_db, record)
+        pdf_bytes = generate_resume_pdf_report(student_db, record, base_url=_get_request_base_url())
         s_name = re.sub(r'[^a-zA-Z0-9_\-]', '_', str(student_db.get('name', 'Student')))
         s_roll = re.sub(r'[^a-zA-Z0-9_\-]', '_', str(student_db.get('roll_no', '')))
         filename = f"{s_name}_{s_roll}_Performance_Report.pdf"
@@ -3020,30 +2964,6 @@ def fetch_single_student(student_id):
         "success": True,
         "student": student
     })
-
-
-@app.route('/api/admin/students/promote-to-alumni/<int:student_id>', methods=['POST'])
-@admin_required
-def promote_student(student_id):
-    """Admin promotes a placed student to the Alumni Hub with published placement story."""
-    data = request.json or request.form.to_dict()
-    if not data.get('student_name') or not data.get('company'):
-        return jsonify({"error": "Student Name and Placed Company are required to promote to Alumni Hub."}), 400
-
-    try:
-        result = promote_student_to_alumni(student_id, data)
-        return jsonify({
-            "success": True,
-            "message": f"{data.get('student_name')} has been successfully promoted to the Alumni Hub!",
-            "exp_id": result.get("exp_id"),
-            # Alumni login credentials created automatically so they can log in right away
-            "alumni_login_id": result.get("alumni_id"),
-            "alumni_password": result.get("password"),
-            "alumni_email": result.get("email")
-        })
-    except Exception as e:
-        return jsonify({"error": f"Failed to promote student: {str(e)}"}), 400
-
 
 
 @app.route('/api/admin/students/create-login', methods=['POST'])
@@ -3127,148 +3047,6 @@ def remove_student(student_id):
         return jsonify({"error": f"Failed to delete student: {str(e)}"}), 400
 
 
-@app.route('/api/admin/alumni/delete/<int:exp_id>', methods=['DELETE', 'POST'])
-@admin_required
-def remove_alumni_experience(exp_id):
-    """Admin removes an inappropriate or outdated alumni story."""
-    try:
-        delete_alumni_experience(exp_id)
-        return jsonify({
-            "success": True,
-            "message": "Alumni experience record removed successfully."
-        })
-    except Exception as e:
-        return jsonify({"error": f"Failed to delete alumni story: {str(e)}"}), 400
-
-
-# ==========================================
-# ALUMNI TEST QUESTION CONTRIBUTION ENDPOINTS
-# (Placement Questions Managed by Placed Alumni Mentors)
-# ==========================================
-
-@app.route('/api/alumni/questions', methods=['GET'])
-def fetch_alumni_contributed_questions():
-    """Fetches questions contributed by the logged in alumni mentor."""
-    if not session.get('alumni_logged_in') and not session.get('admin_logged_in'):
-        return jsonify({"success": False, "error": "Unauthorized"}), 401
-
-    alumni_id = session.get('alumni_id')
-    alumni_name = session.get('alumni_name')
-    # If admin viewing, return all questions; if alumni, return questions contributed by them
-    if session.get('admin_logged_in') and not alumni_id:
-        questions = get_alumni_contributed_questions(limit=100)
-    else:
-        questions = get_alumni_contributed_questions(alumni_id=alumni_id, alumni_name=alumni_name, limit=100)
-
-    return jsonify({
-        "success": True,
-        "count": len(questions),
-        "questions": questions
-    })
-
-
-@app.route('/api/alumni/questions/add', methods=['POST'])
-def alumni_contribute_question():
-    """Allows placed alumni mentors to contribute placement MCQs and technical interview questions."""
-    if not session.get('alumni_logged_in'):
-        return jsonify({"success": False, "error": "Only verified alumni mentors can contribute placement test questions."}), 401
-
-    data = request.json or request.form.to_dict()
-    question = data.get('question', '').strip()
-    option_a = data.get('option_a', '').strip()
-    option_b = data.get('option_b', '').strip()
-    correct_option = data.get('correct_option', 'A').upper().strip()
-
-    if not question or not option_a or not option_b or not correct_option:
-        return jsonify({"success": False, "error": "Question text, Options A and B, and Correct Option are required."}), 400
-
-    alumni_id = session.get('alumni_id')
-    alumni_name = session.get('alumni_name', 'Alumni Mentor')
-
-    try:
-        new_id = add_mcq_question(data, alumni_id=alumni_id, alumni_name=alumni_name)
-        return jsonify({
-            "success": True,
-            "message": "🎉 Question contributed successfully! Ongoing students can now practice your question.",
-            "id": new_id
-        })
-    except Exception as e:
-        return jsonify({"success": False, "error": f"Failed to save question: {str(e)}"}), 400
-
-
-@app.route('/api/alumni/questions/delete/<int:question_id>', methods=['DELETE', 'POST'])
-def alumni_delete_question(question_id):
-    """Allows alumni to delete a question they contributed."""
-    if not session.get('alumni_logged_in') and not session.get('admin_logged_in'):
-        return jsonify({"success": False, "error": "Unauthorized"}), 401
-
-    alumni_id = session.get('alumni_id') if not session.get('admin_logged_in') else None
-    try:
-        delete_mcq_question(question_id, alumni_id=alumni_id)
-        return jsonify({
-            "success": True,
-            "message": "Contributed question removed successfully."
-        })
-    except Exception as e:
-        return jsonify({"success": False, "error": f"Failed to delete question: {str(e)}"}), 400
-
-
-# ==========================================
-# ONGOING STUDENT ALUMNI-QUESTION PRACTICE API
-# (Students filter questions by Skill, Question Type/Company, Difficulty, & Alumni Mentor)
-# ==========================================
-
-@app.route('/api/student/alumni-questions', methods=['GET'])
-def get_student_alumni_questions():
-    """
-    Returns placement test questions contributed by alumni mentors.
-    Allows students to filter by Skill/Subject, Question Type/Company, Difficulty, and Alumni Mentor.
-    """
-    subject = request.args.get('subject', 'all')
-    company = request.args.get('company', 'all')
-    difficulty = request.args.get('difficulty', 'all')
-    alumni = request.args.get('alumni', 'all')
-    limit = int(request.args.get('limit', 25))
-
-    questions = get_quiz_questions(subject=subject, company=company, difficulty=difficulty, alumni=alumni, limit=limit, require_real_alumni=True)
-    
-    # Return formatted questions with alumni contributor credit and explanations
-    formatted_questions = []
-    for q in questions:
-        formatted_questions.append({
-            "id": q["id"],
-            "subject": q["subject"],
-            "topic": q["topic"],
-            "company": q["company"],
-            "question": q["question"],
-            "option_a": q["option_a"],
-            "option_b": q["option_b"],
-            "option_c": q["option_c"],
-            "option_d": q["option_d"],
-            "correct_option": q["correct_option"],
-            "explanation": q.get("explanation", ""),
-            "difficulty": q.get("difficulty", "Medium"),
-            "alumni_name": q.get("alumni_name") or "Alumni Mentor"
-        })
-
-    alumni_list = get_contributing_alumni_list()
-
-    return jsonify({
-        "success": True,
-        "count": len(formatted_questions),
-        "questions": formatted_questions,
-        "alumni_list": alumni_list
-    })
-
-
-if __name__ == '__main__':
-    print("=========================================================")
-    print("[START] AI Career Companion Platform is starting...")
-    print("[URL]   http://127.0.0.1:5000")
-    is_debug = os.environ.get('FLASK_DEBUG', 'False').lower() in ('true', '1', 't')
-    app.run(host='0.0.0.0', port=5000, debug=is_debug)
-
-
 # ==========================================
 # HARD REFRESH SECURITY & LOCKOUT CONTROLS
 # ==========================================
@@ -3317,3 +3095,11 @@ def api_admin_settings_hard_refresh_lockout():
         "success": True,
         "enabled": is_hard_refresh_lockout_enabled()
     })
+
+
+if __name__ == '__main__':
+    print("=========================================================")
+    print("[START] AI Career Companion Platform is starting...")
+    print("[URL]   http://127.0.0.1:5000")
+    is_debug = os.environ.get('FLASK_DEBUG', 'False').lower() in ('true', '1', 't')
+    app.run(host='0.0.0.0', port=5000, debug=is_debug)

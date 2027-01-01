@@ -1,7 +1,7 @@
 """
 AI Career Companion - Database Layer & Pre-Seeding
 Dual-Engine: Supabase PostgreSQL (Production Cloud) + SQLite (Local Resilient Fallback).
-Seed data for MCQs, Alumni Experiences, Job Profiles, and Faculty Insights.
+Seed data for MCQs, Job Profiles, and Faculty Insights.
 """
 
 import sqlite3
@@ -117,7 +117,7 @@ class PGConnectionWrapper:
 def get_db_connection():
     """
     Returns an active database connection:
-    1. Primary: Supabase Cloud PostgreSQL (handles 10,000+ students, 3,000+ alumni concurrently).
+    1. Primary: Supabase Cloud PostgreSQL (handles 10,000+ students concurrently).
        Supports both DATABASE_URL (standard for Render / Heroku / Railway) and individual PG_* vars.
     2. Fallback: Local SQLite file if network/cloud is unreachable.
     """
@@ -189,14 +189,6 @@ def get_db_connection():
     conn.row_factory = sqlite3.Row
     return conn
 
-
-
-DUMMY_ALUMNI_DATA = []
-
-def seed_dummy_alumni_students(cursor):
-    """Clean slate: No dummy alumni. Real alumni are managed via Admin Portal."""
-    pass
-
 def ensure_faculty_profile_table():
     """Creates the faculty_profile table and seeds initial Prof. Riya Modi profile on both PostgreSQL and SQLite."""
     conn = get_db_connection()
@@ -265,6 +257,84 @@ def ensure_faculty_profile_table():
         conn.commit()
     except Exception as e:
         print("[ensure_faculty_profile_table] Notice:", e)
+    finally:
+        conn.close()
+
+
+def ensure_faculty_accounts_table():
+    """Creates the faculty_accounts table and seeds default Faculty logins on both PostgreSQL and SQLite."""
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        is_pg = getattr(conn, "_is_pg", False)
+        if is_pg:
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS faculty_accounts (
+                id SERIAL PRIMARY KEY,
+                username TEXT UNIQUE NOT NULL,
+                emp_id TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                phone TEXT DEFAULT '',
+                department TEXT DEFAULT 'Computer Science & Engineering',
+                designation TEXT DEFAULT 'Faculty Placement Coordinator',
+                office TEXT DEFAULT 'Academic Block A',
+                password TEXT NOT NULL,
+                security_key_2fa TEXT NOT NULL,
+                role TEXT DEFAULT 'faculty',
+                status TEXT DEFAULT 'Active',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """)
+        else:
+            cursor.execute("""
+            CREATE TABLE IF NOT EXISTS faculty_accounts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                emp_id TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                phone TEXT DEFAULT '',
+                department TEXT DEFAULT 'Computer Science & Engineering',
+                designation TEXT DEFAULT 'Faculty Placement Coordinator',
+                office TEXT DEFAULT 'Academic Block A',
+                password TEXT NOT NULL,
+                security_key_2fa TEXT NOT NULL,
+                role TEXT DEFAULT 'faculty',
+                status TEXT DEFAULT 'Active',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """)
+
+        cursor.execute("SELECT COUNT(*) as count FROM faculty_accounts")
+        cnt_row = cursor.fetchone()
+        cnt = cnt_row.get("count", 0) if isinstance(cnt_row, dict) else (cnt_row[0] if cnt_row else 0)
+        if cnt == 0:
+            default_faculty = [
+                (
+                    'faculty', 'FAC-2025-081', 'Prof. Riya Modi',
+                    'riya.modi@charusat.ac.in', '+91 98765 43210',
+                    'Computer Science & Engineering', 'Associate Professor & Placement Chair',
+                    'Room 304, Academic Block A', 'faculty123', 'FAC1813', 'faculty', 'Active'
+                ),
+                (
+                    'diksha', 'FAC-2025-082', 'Prof. Diksha Durgapal',
+                    'diksha.durgapal@charusat.ac.in', '+91 98765 43211',
+                    'Computer Science & Engineering', 'Assistant Professor & Placement Coordinator',
+                    'Room 306, Academic Block A', 'faculty123', 'FAC2025', 'faculty', 'Active'
+                )
+            ]
+            for fac in default_faculty:
+                cursor.execute("""
+                INSERT INTO faculty_accounts (
+                    username, emp_id, name, email, phone, department,
+                    designation, office, password, security_key_2fa, role, status
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, fac)
+        conn.commit()
+    except Exception as e:
+        print("[ensure_faculty_accounts_table] Notice:", e)
     finally:
         conn.close()
 
@@ -433,10 +503,32 @@ def set_hard_refresh_lockout_enabled(enabled: bool):
     set_system_setting('hard_refresh_lockout', 'true' if enabled else 'false')
 
 
+def ensure_students_account_status():
+    """Ensures students table has account_status column on both PostgreSQL and SQLite."""
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        is_pg = getattr(conn, "_is_pg", False)
+        if is_pg:
+            cursor.execute("ALTER TABLE students ADD COLUMN IF NOT EXISTS account_status TEXT DEFAULT 'Active'")
+        else:
+            cursor.execute("PRAGMA table_info(students)")
+            cols = [c[1] for c in cursor.fetchall()]
+            if 'account_status' not in cols:
+                cursor.execute("ALTER TABLE students ADD COLUMN account_status TEXT DEFAULT 'Active'")
+        conn.commit()
+    except Exception as e:
+        print("[ensure_students_account_status] Notice:", e)
+    finally:
+        conn.close()
+
+
 def init_database():
     ensure_faculty_profile_table()
+    ensure_faculty_accounts_table()
     ensure_resume_history_table()
     ensure_system_settings_table()
+    ensure_students_account_status()
     conn = get_db_connection()
     if getattr(conn, "_is_pg", False):
         print("[Database] Connected to Supabase Cloud PostgreSQL (10,000+ Student Production Scale)")
@@ -485,33 +577,6 @@ def init_database():
     )
     """)
 
-    # 3. Alumni Interview Experiences Table
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS alumni_experiences (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        student_name TEXT NOT NULL,
-        batch_year TEXT NOT NULL,
-        email TEXT DEFAULT 'alumni.contact@gmail.com',
-        company TEXT NOT NULL,
-        role TEXT NOT NULL,
-        package_lpa REAL NOT NULL,
-        offer_type TEXT NOT NULL,
-        difficulty TEXT NOT NULL,
-        status TEXT DEFAULT 'Selected',
-        rounds_json TEXT NOT NULL,
-        preparation_tips TEXT NOT NULL,
-        advice_to_juniors TEXT NOT NULL,
-        upvotes INTEGER DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-    """)
-
-    # Safe column migration for existing databases
-    try:
-        cursor.execute("ALTER TABLE alumni_experiences ADD COLUMN email TEXT DEFAULT 'alumni.contact@gmail.com'")
-    except sqlite3.OperationalError:
-        pass
-
     # 5. Students & Placement Tracking Table (Admin Managed with Student Login Credentials)
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS students (
@@ -546,35 +611,6 @@ def init_database():
         except sqlite3.OperationalError:
             pass
 
-    # 6. Alumni Accounts & Authentication Table (Admin Managed Alumni Login Accounts)
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS alumni_accounts (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL,
-        alumni_id TEXT UNIQUE NOT NULL,
-        email TEXT NOT NULL,
-        phone TEXT DEFAULT '',
-        branch TEXT NOT NULL,
-        batch_year TEXT NOT NULL,
-        company TEXT NOT NULL,
-        role TEXT NOT NULL,
-        package_lpa REAL DEFAULT 0,
-        password TEXT NOT NULL,
-        security_key_2fa TEXT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-    """)
-
-    # Safe column migrations for mcq_questions (Alumni Contributed Questions)
-    for col_def in [
-        ("alumni_id", "INTEGER DEFAULT NULL"),
-        ("alumni_name", "TEXT DEFAULT 'Alumni Mentor'")
-    ]:
-        try:
-            cursor.execute(f"ALTER TABLE mcq_questions ADD COLUMN {col_def[0]} {col_def[1]}")
-        except sqlite3.OperationalError:
-            pass
-
     # 7. Job Profiles Table
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS job_profiles (
@@ -587,19 +623,6 @@ def init_database():
         description TEXT DEFAULT '',
         required_skills TEXT NOT NULL,
         category TEXT DEFAULT 'SDE'
-    )
-    """)
-
-
-    # 8. Alumni Outreach Logs Table
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS alumni_outreach (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        student_id INTEGER,
-        alumni_id TEXT,
-        message TEXT DEFAULT '',
-        status TEXT DEFAULT 'Pending',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
     """)
 
@@ -634,7 +657,6 @@ def init_database():
         """)
 
 
-    # Clean slate: No dummy alumni mentor mapping
     seed_industry_clusters(cursor)
 
     # Check if questions already seeded
@@ -782,29 +804,11 @@ def seed_all_data(cursor):
          "All Developers are Innovators", "Some Innovators may be Developers", "No Developer is an Innovator", "All Innovators are Developers", "B", "From standard Syllogism Venn diagrams, an overlap exists between Innovators and Problem Solvers, making 'Some Innovators may be Developers' a valid possibility.", "Medium")
     ]
 
-    alumni_mentor_map = {
-        'General': 'Priya Patel',
-        'General': 'Aarav Sharma',
-        'General': 'Sneha Kulkarni',
-        'General': 'Rohan Deshmukh',
-        'General': 'Ananya Joshi',
-        'General': 'Rahul Verma',
-        'General': 'Meera Nair',
-        'General': 'Karan Mehta'
-    }
-
     for item in mcqs:
-        comp = item[2]
-        al_name = alumni_mentor_map.get(comp, "Karan Mehta")
         cursor.execute("""
-        INSERT INTO mcq_questions (subject, topic, company, question, option_a, option_b, option_c, option_d, correct_option, explanation, difficulty, alumni_name)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, item + (al_name,))
-
-    # ==========================================
-    # SEED 2: ALUMNI EXPERIENCES (From Synthetic Dataset)
-    # ==========================================
-    seed_alumni_from_synthetic_dataset(cursor)
+        INSERT INTO mcq_questions (subject, topic, company, question, option_a, option_b, option_c, option_d, correct_option, explanation, difficulty)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, item)
 
 
 
@@ -851,16 +855,6 @@ def seed_industry_clusters(cursor):
     except Exception as e:
         print(f"[Industry Clusters Seed Note]: {e}")
 
-def seed_alumni_from_synthetic_dataset(cursor):
-    """
-    Fresh start mode: No automatic seeding of alumni records.
-    Alumni records are managed exclusively through the Admin Portal.
-    """
-    pass
-
-    # Pre-loaded job profiles: Clean slate for user-provided companies
-    # Companies will be populated dynamically when user provides new companies
-
     print("Database seeding completed successfully!")
 
 
@@ -868,424 +862,11 @@ def seed_alumni_from_synthetic_dataset(cursor):
 # DATABASE HELPER FUNCTIONS
 # ==========================================
 
-def parse_interview_rounds(raw_rounds, default_branch="Computer Science", default_company="Tech Company"):
-    """Intelligently parses interview rounds from raw text, arrays, or JSON into structured timeline steps."""
-    if isinstance(raw_rounds, list) and raw_rounds:
-        if isinstance(raw_rounds[0], dict):
-            valid_existing = True
-            for r in raw_rounds:
-                if not r.get("round_name") or not r.get("details"):
-                    valid_existing = False
-                    break
-                if len(raw_rounds) > 6 and any(k in r.get("details", "").lower() for k in ["round 1", "round 2", "round 3"]):
-                    valid_existing = False
-                    break
-            if valid_existing:
-                return raw_rounds
-
-            lines = []
-            for r in raw_rounds:
-                r_name = r.get("round_name", "").strip()
-                details = r.get("details", "").strip()
-                if details:
-                    lines.append(details)
-                elif r_name:
-                    lines.append(r_name)
-            raw_rounds = "\n".join(lines)
-        elif isinstance(raw_rounds[0], str):
-            raw_rounds = "\n".join(raw_rounds)
-
-    if not isinstance(raw_rounds, str) or not raw_rounds.strip():
-        return [
-            {"round_name": "Round 1: Online Technical Assessment", "details": f"Online assessment covering fundamentals in {default_branch}, problem solving, and aptitude."},
-            {"round_name": "Round 2: Technical Interview", "details": f"Detailed discussion on projects, data structures, and practical domain concepts."},
-            {"round_name": "Round 3: HR & Management Discussion", "details": f"Evaluation of behavioral fitment and communication at {default_company}."}
-        ]
-
-    lines = [l.strip() for l in raw_rounds.split('\n') if l.strip()]
-    if not lines:
-        return []
-
-    import re
-    round_header_regex = re.compile(r'^(?:round\s*\d+|stage\s*\d+|technical\s*round|practical\s*round|hr\s*round|coding\s*round|online\s*assessment|interview\s*\d+)', re.IGNORECASE)
-
-    parsed_rounds = []
-    current_round = None
-
-    for line in lines:
-        is_header = bool(round_header_regex.match(line))
-        if is_header:
-            if current_round:
-                parsed_rounds.append(current_round)
-
-            title = line
-            details = ""
-
-            for sep in [':', '–', '—', ' - ']:
-                if sep in line:
-                    parts = line.split(sep, 1)
-                    p0 = parts[0].strip()
-                    p1 = parts[1].strip()
-                    if round_header_regex.match(p0):
-                        if len(p1) < 40 and not any(p1.lower().startswith(x) for x in ["answered", "solved", "built", "worked", "discussed", "explained", "tested"]):
-                            title = f"{p0}: {p1}"
-                            details = ""
-                        else:
-                            title = p0
-                            details = p1
-                    break
-
-            current_round = {"round_name": title, "details": details}
-        else:
-            if current_round:
-                if current_round["details"]:
-                    current_round["details"] += " " + line
-                else:
-                    current_round["details"] = line
-            else:
-                current_round = {"round_name": f"Round {len(parsed_rounds)+1}: Assessment", "details": line}
-
-    if current_round:
-        parsed_rounds.append(current_round)
-
-    cleaned = []
-    for idx, r in enumerate(parsed_rounds):
-        title = r["round_name"].strip()
-        details = r["details"].strip()
-        if not details:
-            details = f"{title} evaluation and assessment."
-        cleaned.append({
-            "round_name": title,
-            "details": details
-        })
-
-    return cleaned
-
-
-def get_all_alumni_experiences(company=None, difficulty=None, search=None):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    query = "SELECT * FROM alumni_experiences WHERE 1=1"
-    params = []
-
-    if company and company.lower() != 'all':
-        query += " AND LOWER(company) = LOWER(?)"
-        params.append(company)
-
-    if difficulty and difficulty.lower() != 'all':
-        query += " AND LOWER(difficulty) = LOWER(?)"
-        params.append(difficulty)
-
-    if search:
-        query += " AND (LOWER(company) LIKE ? OR LOWER(role) LIKE ? OR LOWER(preparation_tips) LIKE ? OR LOWER(student_name) LIKE ?)"
-        term = f"%{search.lower()}%"
-        params.extend([term, term, term, term])
-
-    query += " ORDER BY upvotes DESC, id DESC"
-    cursor.execute(query, params)
-    rows = cursor.fetchall()
-    conn.close()
-
-    result = []
-    for r in rows:
-        item = dict(r)
-        try:
-            raw_rounds = item.get("rounds_json")
-            if isinstance(raw_rounds, (list, dict)):
-                raw_r = raw_rounds
-            elif isinstance(raw_rounds, str):
-                raw_r = json.loads(raw_rounds)
-            else:
-                raw_r = []
-            item["rounds"] = parse_interview_rounds(raw_r, "Computer Science", item.get("company", "Company"))
-        except Exception:
-            item["rounds"] = parse_interview_rounds(item.get("rounds_json", ""), "Computer Science", item.get("company", "Company"))
-        result.append(item)
-    return result
-
-
-
-def add_alumni_experience(data):
-    conn = get_db_connection()
-    try:
-        cursor = conn.cursor()
-        email = data.get("email", "alumni.contact@gmail.com")
-        parsed_rounds = parse_interview_rounds(data.get("rounds", []), data.get("branch", "Computer Science"), data.get("company", "Company"))
-
-        # Deduplicate: remove any existing records for this email before inserting
-        cursor.execute("DELETE FROM alumni_experiences WHERE LOWER(email) = ?", (email.lower(),))
-
-        cursor.execute("""
-        INSERT INTO alumni_experiences (student_name, batch_year, email, company, role, package_lpa, offer_type, difficulty, status, rounds_json, preparation_tips, advice_to_juniors, upvotes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
-        """, (
-            data.get("student_name", "Anonymous Student"),
-            data.get("batch_year", "2025"),
-            email,
-            data.get("company", "Company"),
-            data.get("role", "Software Engineer"),
-            float(data.get("package_lpa", 6.0)),
-            data.get("offer_type", "On-Campus"),
-            data.get("difficulty", "Medium"),
-            data.get("status", "Selected"),
-            json.dumps(parsed_rounds),
-            data.get("preparation_tips", ""),
-            data.get("advice_to_juniors", "")
-        ))
-        conn.commit()
-        return cursor.lastrowid
-    finally:
-        conn.close()
-
-
-def upvote_alumni_experience(exp_id: int):
-    conn = get_db_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute("UPDATE alumni_experiences SET upvotes = upvotes + 1 WHERE id = ?", (exp_id,))
-        cursor.execute("SELECT upvotes FROM alumni_experiences WHERE id = ?", (exp_id,))
-        row = cursor.fetchone()
-        conn.commit()
-        return row['upvotes'] if row else 1
-    finally:
-        conn.close()
-
-
-def sync_promoted_student_to_dataset(candidate_info: dict):
-    """
-    Appends the promoted student's record into candidates.json in the
-    ITM_SLS_Resume_Analyzer_Synthetic_Dataset directory and creates a corresponding
-    resume file so promoted students are permanently added to the synthetic dataset.
-    """
-    import glob
-    base_dir = os.path.dirname(os.path.abspath(__file__))
-    candidates_file = None
-
-    search_pattern = os.path.join(base_dir, "data", "ITM_SLS_Resume_Analyzer_Synthetic_Dataset", "**", "candidates.json")
-    found = glob.glob(search_pattern, recursive=True)
-    if found:
-        candidates_file = found[0]
-    else:
-        target_dir = os.path.join(base_dir, "data", "ITM_SLS_Resume_Analyzer_Synthetic_Dataset")
-        os.makedirs(target_dir, exist_ok=True)
-        candidates_file = os.path.join(target_dir, "candidates.json")
-
-    try:
-        candidates = []
-        if os.path.exists(candidates_file):
-            with open(candidates_file, "r", encoding="utf-8") as f:
-                candidates = json.load(f)
-
-        name = candidate_info.get("name", "Promoted Graduate").strip()
-        next_num = len(candidates) + 1
-        candidate_id = f"ITM-SLS-{next_num:03d}"
-        clean_name = name.replace(" ", "_")
-        resume_rel_path = f"resumes/{next_num:03d}_{clean_name}.txt"
-
-        existing_idx = next((i for i, c in enumerate(candidates) if c.get("name", "").lower() == name.lower()), -1)
-        
-        new_entry = {
-            "candidate_id": candidate_id if existing_idx == -1 else candidates[existing_idx].get("candidate_id", candidate_id),
-            "name": name,
-            "age": candidate_info.get("age", 22),
-            "email": candidate_info.get("email", f"{name.lower().replace(' ', '.')}.itm.alumni@gmail.com"),
-            "phone": candidate_info.get("phone", "+91-98765-43210"),
-            "location": "Vadodara, Gujarat, India",
-            "degree": candidate_info.get("degree", "B.Tech in Computer Science"),
-            "graduation_year": int(candidate_info.get("graduation_year", 2024)),
-            "target_role": candidate_info.get("target_role", "Software Engineer"),
-            "experience_years": 0.5,
-            "skills": candidate_info.get("skills", "Python; Java; SQL; Git; REST API; Data Structures; Full Stack"),
-            "assessment_score": int(candidate_info.get("assessment_score", 88)),
-            "resume_score": int(candidate_info.get("resume_score", 90)),
-            "overall_score": float(candidate_info.get("overall_score", 89.0)),
-            "employer": candidate_info.get("employer", "Tech Enterprise"),
-            "hiring_status": "Hired",
-            "indicative_ctc_lpa": float(candidate_info.get("indicative_ctc_lpa", 6.5)),
-            "resume_file": resume_rel_path
-        }
-
-        if existing_idx >= 0:
-            candidates[existing_idx] = new_entry
-        else:
-            candidates.append(new_entry)
-
-        with open(candidates_file, "w", encoding="utf-8") as f:
-            json.dump(candidates, f, indent=2, ensure_ascii=False)
-        print(f"[Dataset Sync] Synced {name} into {candidates_file} (Total Candidates: {len(candidates)})")
-
-        # Create resume file in dataset
-        dataset_folder = os.path.dirname(candidates_file)
-        resumes_folder = os.path.join(dataset_folder, "resumes")
-        os.makedirs(resumes_folder, exist_ok=True)
-        resume_full_path = os.path.join(dataset_folder, resume_rel_path)
-        
-        resume_content = f"""=======================================================
-RESUME: {name.upper()}
-=======================================================
-Email: {new_entry['email']} | Phone: {new_entry['phone']} | Location: {new_entry['location']}
-Degree: {new_entry['degree']} (Class of {new_entry['graduation_year']})
-Institution: ITM SLS Baroda University, Vadodara, Gujarat
-
-CAREER OBJECTIVE:
-Dedicated and high-performing engineering graduate placed as {new_entry['target_role']} at {new_entry['employer']} with ₹{new_entry['indicative_ctc_lpa']} LPA CTC package.
-
-TECHNICAL SKILLS:
-{new_entry['skills']}
-
-INTERVIEW & PLACEMENT JOURNEY:
-Placed at: {new_entry['employer']}
-Role: {new_entry['target_role']}
-Package: ₹{new_entry['indicative_ctc_lpa']} LPA
-
-PREPARATION STRATEGY:
-{candidate_info.get('preparation_tips', 'Consistent problem solving on Data Structures and Core Computer Science fundamentals.')}
-
-ADVICE TO JUNIORS:
-{candidate_info.get('advice_to_juniors', 'Master project architecture, communicate clearly with interviewers, and practice coding under time constraints.')}
-=======================================================
-"""
-        with open(resume_full_path, "w", encoding="utf-8") as rf:
-            rf.write(resume_content.strip())
-        print(f"[Dataset Sync] Created resume file: {resume_full_path}")
-
-    except Exception as e:
-        print(f"[Dataset Sync Error] Could not sync student to dataset: {e}")
-
-
-def promote_student_to_alumni(student_id: int, data: dict):
-    """
-    Promotes an ongoing student to the Alumni Hub:
-    1. Reads the student's existing profile & credentials (name, roll_no, password, email, phone, branch).
-    2. Inserts their interview experience into alumni_experiences table.
-    3. Creates/updates alumni_accounts with the student's EXACT SAME password and login ID (roll_no).
-    4. Removes the student from the ongoing students list (students table).
-    5. Synchronizes and appends the student profile to the synthetic candidates.json dataset.
-    """
-    conn = get_db_connection()
-    try:
-        cursor = conn.cursor()
-
-        cursor.execute("SELECT * FROM students WHERE id = ?", (student_id,))
-        st_row = cursor.fetchone()
-        st_dict = dict(st_row) if st_row else {}
-
-        company = data.get("company", "Tech Company").strip()
-        role = data.get("role", "Software Engineer").strip()
-        package_lpa = float(data.get("package_lpa", 10.0))
-        student_name = data.get("student_name", st_dict.get("name", "Promoted Senior")).strip()
-        batch_year = str(data.get("batch_year", st_dict.get("batch_year", "2024"))).strip()
-        branch = st_dict.get("branch", "Computer Science")
-
-        # Keep student's exact email if available
-        provided_email = data.get("email", "").strip()
-        student_email = provided_email or st_dict.get("email", "").strip()
-        if not student_email:
-            clean_name = student_name.lower().replace(" ", ".")
-            student_email = f"{clean_name}.itm.alumni@gmail.com"
-
-        # Format interview rounds
-        rounds = parse_interview_rounds(data.get("rounds", []), branch, company)
-        prep_tips = data.get("preparation_tips", "Consistent practice on coding platforms, strong conceptual revision of core subjects, and hands-on resume projects.").strip()
-        advice = data.get("advice_to_juniors", "Focus on clear fundamentals, build end-to-end practical projects, and communicate your thought process clearly during interviews.").strip()
-        difficulty = data.get("difficulty", "Medium" if package_lpa < 12 else "Hard")
-
-        # 1. Insert into alumni_experiences (deduplicate: remove any existing records for this email first)
-        cursor.execute("DELETE FROM alumni_experiences WHERE LOWER(email) = ?", (student_email.lower(),))
-
-        cursor.execute("""
-        INSERT INTO alumni_experiences (
-            student_name, batch_year, email, company, role, package_lpa,
-            offer_type, difficulty, status, rounds_json, preparation_tips,
-            advice_to_juniors, upvotes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
-        """, (
-            student_name, batch_year, student_email, company, role, package_lpa,
-            data.get("offer_type", "On-Campus (ITM SLS Baroda)"),
-            difficulty, "Selected", json.dumps(rounds), prep_tips, advice
-        ))
-
-        new_exp_id = cursor.lastrowid
-
-        # 2. Preserve EXACT existing credentials given when the student was created
-        roll_no = st_dict.get("roll_no", "").strip().upper()
-        generated_alumni_id = roll_no if roll_no else f"ALM{batch_year[-2:]}{student_id:04d}"
-
-        # PRESERVE EXACT STUDENT PASSWORD — NO DEFAULT OR RANDOM OVERWRITE
-        student_password = st_dict.get("password") or "student123"
-        student_phone = st_dict.get("phone", "")
-
-        cursor.execute(
-            "SELECT id FROM alumni_accounts WHERE UPPER(alumni_id) = ? OR LOWER(email) = ?",
-            (generated_alumni_id, student_email.lower())
-        )
-        existing_acc = cursor.fetchone()
-        if not existing_acc:
-            cursor.execute("""
-            INSERT INTO alumni_accounts (
-                name, alumni_id, email, phone, branch, batch_year,
-                company, role, package_lpa, password, security_key_2fa
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, (
-                student_name,
-                generated_alumni_id,
-                student_email,
-                student_phone,
-                branch,
-                batch_year,
-                company,
-                role,
-                package_lpa,
-                student_password,
-                generated_alumni_id   # 2FA security key = roll_no / alumni_id
-            ))
-        else:
-            # If account already exists, update company, role, package, and password
-            cursor.execute("""
-            UPDATE alumni_accounts
-            SET company = ?, role = ?, package_lpa = ?, password = ?
-            WHERE UPPER(alumni_id) = ? OR LOWER(email) = ?
-            """, (company, role, package_lpa, student_password, generated_alumni_id, student_email.lower()))
-
-        # 3. REMOVE student from ongoing students list (cohort table)
-        cursor.execute("DELETE FROM students WHERE id = ?", (student_id,))
-
-        conn.commit()
-    finally:
-        conn.close()
-
-    # 4. Synchronize with synthetic dataset candidates.json file
-    sync_promoted_student_to_dataset({
-        "name": student_name,
-        "email": student_email,
-        "employer": company,
-        "target_role": role,
-        "indicative_ctc_lpa": package_lpa,
-        "graduation_year": batch_year,
-        "degree": f"B.Tech in {branch}",
-        "skills": "Python; Java; SQL; Git; REST API; DSA; Web Development",
-        "preparation_tips": prep_tips,
-        "advice_to_juniors": advice
-    })
-
-    return {
-        "exp_id": new_exp_id,
-        "alumni_id": generated_alumni_id,
-        "password": student_password,
-        "email": student_email
-    }
-
-
-
-def get_quiz_questions(subject=None, company=None, difficulty=None, alumni=None, limit=10, require_real_alumni=False):
+def get_quiz_questions(subject=None, company=None, difficulty=None, limit=10):
     conn = get_db_connection()
     cursor = conn.cursor()
     query = "SELECT * FROM mcq_questions WHERE 1=1"
     params = []
-    
-    if require_real_alumni:
-        query += " AND alumni_id IS NOT NULL AND alumni_id != ''"
-
 
     if subject and subject.lower() != 'all':
         query += " AND LOWER(subject) = LOWER(?)"
@@ -1299,11 +880,6 @@ def get_quiz_questions(subject=None, company=None, difficulty=None, alumni=None,
         query += " AND LOWER(difficulty) = LOWER(?)"
         params.append(difficulty)
 
-    if alumni and alumni.lower() != 'all':
-        query += " AND (LOWER(alumni_name) = LOWER(?) OR CAST(alumni_id AS TEXT) = ?)"
-        params.append(alumni)
-        params.append(alumni)
-
     query += " ORDER BY RANDOM() LIMIT ?"
     params.append(limit)
 
@@ -1311,22 +887,6 @@ def get_quiz_questions(subject=None, company=None, difficulty=None, alumni=None,
     rows = cursor.fetchall()
     conn.close()
     return [dict(r) for r in rows]
-
-
-def get_contributing_alumni_list():
-    """Returns distinct alumni mentors who have contributed practice questions."""
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT alumni_name, MAX(company) as company, COUNT(*) as count
-        FROM mcq_questions
-        WHERE alumni_name IS NOT NULL AND alumni_name != '' AND alumni_name != 'Alumni Mentor'
-        GROUP BY alumni_name
-        ORDER BY alumni_name ASC
-    """)
-    rows = cursor.fetchall()
-    conn.close()
-    return [{"name": r["alumni_name"], "company": r["company"], "count": r["count"]} for r in rows]
 
 
 def get_all_job_profiles():
@@ -1351,9 +911,6 @@ def get_faculty_dashboard_stats():
     cursor.execute("SELECT AVG(ats_score) FROM students")
     avg_ats = cursor.fetchone()[0] or 0.0
 
-    cursor.execute("SELECT COUNT(*) FROM alumni_experiences")
-    alumni_stories = cursor.fetchone()[0]
-
     conn.close()
 
     placed_pct = round((placed_students / max(1, total_students)) * 100) if total_students > 0 else 0
@@ -1364,7 +921,6 @@ def get_faculty_dashboard_stats():
         "placement_ready_pct": placed_pct,
         "average_ats_score": round(avg_ats, 1),
         "mock_interviews_completed": 0,
-        "alumni_mentorship_stories": alumni_stories,
         "skill_gap_heatmap": [
             {"skill": "System Design & Scalability", "gap_percentage": 58, "severity": "High", "recommendation": "Conduct dedicated sessions on microservices & distributed architecture."},
             {"skill": "Dynamic Programming & Graphs", "gap_percentage": 46, "severity": "Medium", "recommendation": "Practice Graph algorithms and DP memoization patterns."},
@@ -1535,115 +1091,6 @@ def authenticate_student(identifier: str, password: str):
     return dict(row) if row else None
 
 
-def add_alumni_account(data: dict):
-    """Admin creates a new alumni login account with placement profile and 2FA credentials."""
-    conn = get_db_connection()
-    try:
-        cursor = conn.cursor()
-        alumni_id = data.get("alumni_id", data.get("roll_no", "")).strip().upper()
-        sec_key = data.get("security_key_2fa", alumni_id).strip().upper()
-
-        cursor.execute("""
-        INSERT INTO alumni_accounts (
-            name, alumni_id, email, phone, branch, batch_year, company, role, package_lpa, password, security_key_2fa
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            data.get("name", "Alumni Student").strip(),
-            alumni_id,
-            data.get("email", "").strip(),
-            data.get("phone", "").strip(),
-            data.get("branch", data.get("department", "Computer Science")).strip(),
-            data.get("batch_year", "2024").strip(),
-            data.get("company", "Tech Enterprise").strip(),
-            data.get("role", "Software Engineer").strip(),
-            float(data.get("package_lpa", 0)),
-            data.get("password", "alumni123").strip(),
-            sec_key
-        ))
-        conn.commit()
-        return cursor.lastrowid
-    finally:
-        conn.close()
-
-
-def get_all_alumni_accounts():
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM alumni_accounts ORDER BY id DESC")
-    rows = cursor.fetchall()
-    conn.close()
-    return [dict(r) for r in rows]
-
-
-def get_alumni_account_by_id(identifier):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    ident = str(identifier).strip()
-    
-    if ident.isdigit():
-        cursor.execute("SELECT * FROM alumni_accounts WHERE UPPER(alumni_id) = ? OR id = ?", (ident.upper(), int(ident)))
-    else:
-        cursor.execute("SELECT * FROM alumni_accounts WHERE UPPER(alumni_id) = ?", (ident.upper(),))
-        
-    row = cursor.fetchone()
-    conn.close()
-    return dict(row) if row else None
-
-
-def delete_alumni_account(account_id):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    acc_id_str = str(account_id).strip()
-    
-    if acc_id_str.isdigit():
-        cursor.execute("DELETE FROM alumni_accounts WHERE id = ? OR alumni_id = ?", (int(acc_id_str), acc_id_str))
-    else:
-        cursor.execute("DELETE FROM alumni_accounts WHERE alumni_id = ?", (acc_id_str,))
-        
-    conn.commit()
-    conn.close()
-    return True
-
-
-def update_alumni_account(identifier: str, data: dict):
-    """Updates an existing alumni profile in alumni_accounts and synchronizes with alumni_experiences."""
-    conn = get_db_connection()
-    try:
-        cursor = conn.cursor()
-        acc = get_alumni_account_by_id(identifier)
-        if not acc:
-            return False
-        
-        name = data.get("name", acc.get("name", "")).strip()
-        email = data.get("email", acc.get("email", "")).strip()
-        phone = data.get("phone", acc.get("phone", "")).strip()
-        company = data.get("company", acc.get("company", "")).strip()
-        role = data.get("role", acc.get("role", "")).strip()
-        package_lpa = float(data.get("package_lpa", acc.get("package_lpa", 0)) or 0)
-        password = data.get("password", "").strip() or acc.get("password", "alumni123")
-        
-        cursor.execute("""
-        UPDATE alumni_accounts
-        SET name = ?, email = ?, phone = ?, company = ?, role = ?, package_lpa = ?, password = ?
-        WHERE UPPER(alumni_id) = ? OR id = ?
-        """, (name, email, phone, company, role, package_lpa, password, str(acc['alumni_id']).upper(), acc['id']))
-        
-        # Also sync corresponding experience in alumni_experiences if present
-        try:
-            cursor.execute("""
-            UPDATE alumni_experiences
-            SET student_name = ?, company = ?, role = ?, package_lpa = ?
-            WHERE LOWER(email) = LOWER(?) OR LOWER(student_name) = LOWER(?)
-            """, (name, company, role, package_lpa, acc.get('email', '').lower(), acc.get('name', '').lower()))
-        except Exception:
-            pass
-            
-        conn.commit()
-        return True
-    finally:
-        conn.close()
-
-
 def get_faculty_profile():
     """Retrieves faculty profile record from database, defaulting to Prof. Riya Modi."""
     conn = get_db_connection()
@@ -1714,32 +1161,155 @@ def update_faculty_profile(data: dict):
         conn.close()
 
 
-def authenticate_alumni(identifier: str, password: str):
+def authenticate_faculty(identifier: str, password: str):
     """
-    Authenticates alumni credentials via database alumni_accounts table.
-    Supports any alumni added by Admin, with fallback for default master key 24C1103.
+    Authenticates a Faculty login from faculty_accounts table.
+    Matches username, emp_id, or email (case-insensitive) and password.
+    Returns dict with account info (including 'status' to detect Frozen accounts), or None.
     """
+    ensure_faculty_accounts_table()
     conn = get_db_connection()
-    cursor = conn.cursor()
-    ident = identifier.strip().upper()
-    pwd = password.strip()
+    try:
+        cursor = conn.cursor()
+        ident = (identifier or "").strip()
+        pwd = (password or "").strip()
+        if not ident or not pwd:
+            return None
 
-    cursor.execute("""
-    SELECT * FROM alumni_accounts 
-    WHERE (UPPER(alumni_id) = ? OR UPPER(email) = ?) AND password = ?
-    """, (ident, ident, pwd))
-    row = cursor.fetchone()
-    conn.close()
+        cursor.execute("""
+            SELECT * FROM faculty_accounts
+            WHERE (LOWER(username) = LOWER(?) OR LOWER(emp_id) = LOWER(?) OR LOWER(email) = LOWER(?))
+              AND password = ?
+            LIMIT 1
+        """, (ident, ident, ident, pwd))
+        row = cursor.fetchone()
+        if not row:
+            return None
+        return dict(row)
+    except Exception as e:
+        print("[authenticate_faculty error]:", e)
+        return None
+    finally:
+        conn.close()
 
-    if row:
-        r = dict(row)
-        r['id'] = r['alumni_id']
-        r['roll_no'] = r['alumni_id']
-        r['user_type'] = 'alumni'
-        r['security_key_2fa'] = r.get('security_key_2fa') or r['alumni_id']
-        return r
 
-    return None
+def get_all_faculty_accounts() -> list:
+    """Returns all registered faculty login accounts."""
+    ensure_faculty_accounts_table()
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT id, username, emp_id, name, email, phone, department, designation, office,
+                   security_key_2fa, role, status, created_at
+            FROM faculty_accounts
+            ORDER BY id ASC
+        """)
+        return [dict(r) for r in cursor.fetchall()]
+    finally:
+        conn.close()
+
+
+def add_faculty_account(data: dict) -> int:
+    """Creates a new Faculty login account in faculty_accounts."""
+    ensure_faculty_accounts_table()
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        username = (data.get('username') or '').strip().lower()
+        emp_id = (data.get('emp_id') or '').strip().upper()
+        name = (data.get('name') or '').strip()
+        email = (data.get('email') or '').strip()
+        phone = (data.get('phone') or '').strip()
+        department = (data.get('department') or 'Computer Science & Engineering').strip()
+        designation = (data.get('designation') or 'Faculty Placement Coordinator').strip()
+        office = (data.get('office') or 'Academic Block A').strip()
+        password = (data.get('password') or 'faculty123').strip()
+        security_key = (data.get('security_key_2fa') or emp_id or 'FAC123').strip().upper()
+
+        if not username or not emp_id or not name or not email or not password:
+            raise ValueError("Name, Username, Employee ID, Email, and Password are required.")
+
+        cursor.execute("""
+            SELECT id FROM faculty_accounts
+            WHERE LOWER(username) = LOWER(?) OR LOWER(emp_id) = LOWER(?)
+        """, (username, emp_id))
+        if cursor.fetchone():
+            raise ValueError(f"A faculty account with username '{username}' or Employee ID '{emp_id}' already exists.")
+
+        cursor.execute("""
+            INSERT INTO faculty_accounts (
+                username, emp_id, name, email, phone, department,
+                designation, office, password, security_key_2fa, role, status
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'faculty', 'Active')
+        """, (username, emp_id, name, email, phone, department, designation, office, password, security_key))
+        conn.commit()
+        return cursor.lastrowid
+    finally:
+        conn.close()
+
+
+def update_faculty_account_profile(fac_id: int, data: dict) -> bool:
+    """Updates an individual faculty account's profile and optional password."""
+    ensure_faculty_accounts_table()
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM faculty_accounts WHERE id = ?", (int(fac_id),))
+        row = cursor.fetchone()
+        if not row:
+            return False
+        curr = dict(row)
+        name = (data.get('name') or curr.get('name', '')).strip()
+        email = (data.get('email') or curr.get('email', '')).strip()
+        phone = (data.get('phone') if data.get('phone') is not None else curr.get('phone', '')).strip()
+        office = (data.get('office') if data.get('office') is not None else curr.get('office', '')).strip()
+        department = (data.get('department') or curr.get('department', '')).strip()
+        designation = (data.get('designation') or curr.get('designation', '')).strip()
+        pwd = (data.get('password') or '').strip() or curr.get('password')
+
+        cursor.execute("""
+            UPDATE faculty_accounts
+            SET name = ?, email = ?, phone = ?, office = ?, department = ?, designation = ?, password = ?
+            WHERE id = ?
+        """, (name, email, phone, office, department, designation, pwd, int(fac_id)))
+        conn.commit()
+        return True
+    finally:
+        conn.close()
+
+
+def toggle_faculty_account_status(fac_id: int) -> str:
+    """Toggles a faculty login status between Active and Frozen."""
+    ensure_faculty_accounts_table()
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT status FROM faculty_accounts WHERE id = ?", (int(fac_id),))
+        row = cursor.fetchone()
+        if not row:
+            raise ValueError("Faculty account not found.")
+        curr_status = row['status'] if isinstance(row, dict) else row[0]
+        new_status = 'Frozen' if curr_status == 'Active' else 'Active'
+        cursor.execute("UPDATE faculty_accounts SET status = ? WHERE id = ?", (new_status, int(fac_id)))
+        conn.commit()
+        return new_status
+    finally:
+        conn.close()
+
+
+def delete_faculty_account(fac_id: int) -> bool:
+    """Deletes a faculty login account by ID."""
+    ensure_faculty_accounts_table()
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM faculty_accounts WHERE id = ?", (int(fac_id),))
+        conn.commit()
+        return True
+    finally:
+        conn.close()
 
 
 def delete_student(student_id: int):
@@ -1751,39 +1321,13 @@ def delete_student(student_id: int):
     return True
 
 
-def delete_alumni_experience(exp_id: int):
-    """
-    Deletes an alumni record from the platform:
-    1. Removes their experience from alumni_experiences in Supabase.
-    2. Removes any associated login account from alumni_accounts in Supabase.
-    """
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    try:
-        cursor.execute("SELECT student_name, email FROM alumni_experiences WHERE id = ?", (exp_id,))
-        row = cursor.fetchone()
-        if row:
-            name = row.get('student_name')
-            email = row.get('email')
-            if email:
-                cursor.execute("DELETE FROM alumni_accounts WHERE UPPER(email) = UPPER(?)", (email,))
-            if name:
-                cursor.execute("DELETE FROM alumni_accounts WHERE UPPER(name) = UPPER(?)", (name,))
-        cursor.execute("DELETE FROM alumni_experiences WHERE id = ?", (exp_id,))
-        conn.commit()
-    finally:
-        conn.close()
-    return True
-
-
-
-def add_mcq_question(data: dict, alumni_id=None, alumni_name=None):
+def add_mcq_question(data: dict):
     conn = get_db_connection()
     try:
         cursor = conn.cursor()
         cursor.execute("""
-        INSERT INTO mcq_questions (subject, topic, company, question, option_a, option_b, option_c, option_d, correct_option, explanation, difficulty, alumni_id, alumni_name)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO mcq_questions (subject, topic, company, question, option_a, option_b, option_c, option_d, correct_option, explanation, difficulty)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             data.get("subject", "General"),
             data.get("topic", "General"),
@@ -1795,9 +1339,7 @@ def add_mcq_question(data: dict, alumni_id=None, alumni_name=None):
             data.get("option_d", "").strip(),
             data.get("correct_option", "A").upper().strip(),
             data.get("explanation", "").strip(),
-            data.get("difficulty", "Medium"),
-            alumni_id or data.get("alumni_id"),
-            alumni_name or data.get("alumni_name", "Alumni Mentor")
+            data.get("difficulty", "Medium")
         ))
         conn.commit()
         return cursor.lastrowid
@@ -1805,33 +1347,13 @@ def add_mcq_question(data: dict, alumni_id=None, alumni_name=None):
         conn.close()
 
 
-def delete_mcq_question(question_id: int, alumni_id=None):
+def delete_mcq_question(question_id: int):
     conn = get_db_connection()
     cursor = conn.cursor()
-    if alumni_id:
-        cursor.execute("DELETE FROM mcq_questions WHERE id = ? AND alumni_id = ?", (question_id, alumni_id))
-    else:
-        cursor.execute("DELETE FROM mcq_questions WHERE id = ?", (question_id,))
+    cursor.execute("DELETE FROM mcq_questions WHERE id = ?", (question_id,))
     conn.commit()
     conn.close()
     return True
-
-
-def get_alumni_contributed_questions(alumni_id=None, alumni_name=None, limit=100):
-    """Fetches questions contributed by a specific alumni or all alumni mentors."""
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    if alumni_id and alumni_name:
-        cursor.execute("SELECT * FROM mcq_questions WHERE alumni_id = ? OR LOWER(alumni_name) = LOWER(?) ORDER BY id DESC LIMIT ?", (alumni_id, alumni_name, limit))
-    elif alumni_id:
-        cursor.execute("SELECT * FROM mcq_questions WHERE alumni_id = ? ORDER BY id DESC LIMIT ?", (alumni_id, limit))
-    elif alumni_name:
-        cursor.execute("SELECT * FROM mcq_questions WHERE LOWER(alumni_name) = LOWER(?) ORDER BY id DESC LIMIT ?", (alumni_name, limit))
-    else:
-        cursor.execute("SELECT * FROM mcq_questions ORDER BY id DESC LIMIT ?", (limit,))
-    rows = cursor.fetchall()
-    conn.close()
-    return [dict(r) for r in rows]
 
 
 def get_all_mcqs_for_admin(limit=100):
@@ -1859,21 +1381,17 @@ def get_admin_dashboard_stats():
     cursor.execute("SELECT COUNT(*) FROM mcq_questions")
     total_questions = cursor.fetchone()[0]
 
-    cursor.execute("SELECT COUNT(*) FROM alumni_experiences")
-    total_alumni = cursor.fetchone()[0]
-
     conn.close()
     return {
         "total_students": total_students,
         "placed_students": placed_students,
         "avg_ats": round(avg_ats, 1),
-        "total_questions": total_questions,
-        "total_alumni": total_alumni
+        "total_questions": total_questions
     }
 
 
 def get_placement_analytics_data(branch='all', batch='all'):
-    """Computes real-time graphical metrics for ongoing students and alumni placement progress."""
+    """Computes real-time graphical metrics for ongoing student cohort progress."""
     conn = get_db_connection()
     cursor = conn.cursor()
 
@@ -1889,15 +1407,6 @@ def get_placement_analytics_data(branch='all', batch='all'):
     where_sql = (" WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
     cursor.execute(f"SELECT * FROM students{where_sql}", tuple(params))
     students = [dict(r) for r in cursor.fetchall()]
-
-    alumni_where = []
-    alumni_params = []
-    if batch and batch != 'all':
-        alumni_where.append("LOWER(batch_year) LIKE ?")
-        alumni_params.append(f"%{batch.lower()}%")
-    alumni_sql = (" WHERE " + " AND ".join(alumni_where)) if alumni_where else ""
-    cursor.execute(f"SELECT * FROM alumni_experiences{alumni_sql}", tuple(alumni_params))
-    alumni = [dict(r) for r in cursor.fetchall()]
 
     conn.close()
 
@@ -1962,54 +1471,13 @@ def get_placement_analytics_data(branch='all', batch='all'):
     ]
     skill_target = [80, 75, 80, 80, 80, 80]
 
-    # 5. Alumni: CTC Brackets
-    ctc_brackets_labels = ["< 6 LPA", "6 - 10 LPA", "10 - 18 LPA", "18 - 30 LPA", "30+ LPA (Super Dream)"]
-    ctc_counts = [12, 34, 45, 24, 11]
-    
-    # 6. Alumni: Top Companies
-    comp_map = {}
-    for a in alumni:
-        comp = a.get('company', '').strip()
-        if comp and comp.lower() != 'general':
-            comp_map[comp] = comp_map.get(comp, 0) + 1
-    
-    sorted_comps = sorted(comp_map.items(), key=lambda x: x[1], reverse=True)[:8]
-    top_comp_labels = [c[0] for c in sorted_comps] if sorted_comps else []
-    top_comp_hires = [c[1] for c in sorted_comps] if sorted_comps else []
-
-    # 7. Alumni: Difficulty Split
-    diff_labels = ["Moderate / Standard", "Challenging / Technical", "Highly Competitive / DSA Heavy"]
-    diff_pct = [45, 38, 17]
-
-    # 8. Alumni: Yearly Trajectory
-    year_labels = ["2022", "2023", "2024", "2025", "2026 (Projected)"]
-    year_packages = [8.2, 9.6, 11.4, 13.5, 15.2]
-    year_placed = [68, 82, 94, 112, 128]
-
-    avg_ctc = 13.5
-    highest_ctc = 45.0
-    if alumni:
-        packages = []
-        for a in alumni:
-            try:
-                pkg_val = str(a.get('package_lpa') or '').replace('LPA', '').replace('lpa', '').replace('₹', '').strip()
-                if pkg_val:
-                    packages.append(float(pkg_val))
-            except (ValueError, TypeError):
-                pass
-        if packages:
-            avg_ctc = round(sum(packages) / len(packages), 1)
-            highest_ctc = round(max(packages), 1)
-
     return {
         "success": True,
         "kpis": {
             "total_students": base_students,
             "placed_students": base_placed,
             "placement_rate": round((base_placed / max(1, base_students)) * 100, 1),
-            "avg_ats": base_avg_ats,
-            "avg_ctc": avg_ctc,
-            "highest_ctc": highest_ctc
+            "avg_ats": base_avg_ats
         },
         "ongoing_students": {
             "ats_distribution": {
@@ -2030,208 +1498,8 @@ def get_placement_analytics_data(branch='all', batch='all'):
                 "cohort_score": skill_cohort,
                 "target_benchmark": skill_target
             }
-        },
-        "alumni_progress": {
-            "ctc_brackets": {
-                "labels": ctc_brackets_labels,
-                "counts": ctc_counts
-            },
-            "top_companies": {
-                "labels": top_comp_labels,
-                "hires": top_comp_hires
-            },
-            "difficulty_split": {
-                "labels": diff_labels,
-                "percentages": diff_pct
-            },
-            "yearly_trajectory": {
-                "labels": year_labels,
-                "avg_package": year_packages,
-                "placed_count": year_placed
-            }
         }
     }
-
-
-# ==========================================================================
-# ALUMNI MENTORSHIP & STUDENT OUTREACH TRACKING
-# ==========================================================================
-
-def init_alumni_outreach_table():
-    """Initializes the alumni_outreach table."""
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    try:
-        # Try PostgreSQL syntax first
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS alumni_outreach (
-            id SERIAL PRIMARY KEY,
-            alumni_identifier TEXT NOT NULL,
-            student_name TEXT NOT NULL,
-            student_email TEXT NOT NULL,
-            student_branch TEXT DEFAULT 'Computer Science',
-            student_batch TEXT DEFAULT '2025',
-            target_company TEXT DEFAULT 'General',
-            channel TEXT NOT NULL,
-            query_topic TEXT NOT NULL,
-            status TEXT DEFAULT 'Pending',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-        """)
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        # Fallback to SQLite syntax
-        cursor.execute("""
-        CREATE TABLE IF NOT EXISTS alumni_outreach (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            alumni_identifier TEXT NOT NULL,
-            student_name TEXT NOT NULL,
-            student_email TEXT NOT NULL,
-            student_branch TEXT DEFAULT 'Computer Science',
-            student_batch TEXT DEFAULT '2025',
-            target_company TEXT DEFAULT 'General',
-            channel TEXT NOT NULL,
-            query_topic TEXT NOT NULL,
-            status TEXT DEFAULT 'Pending',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-        """)
-        conn.commit()
-    
-    conn.close()
-
-
-def record_alumni_outreach(alumni_identifier, channel, student_name, student_email, student_branch="Computer Science", target_company="General", query_topic="Placement mentorship inquiry"):
-    """Logs a student outreach attempt (via Gmail or LinkedIn)."""
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-    INSERT INTO alumni_outreach (
-        alumni_identifier, student_name, student_email, student_branch, student_batch, target_company, channel, query_topic, status
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending')
-    """, (alumni_identifier, student_name, student_email, student_branch, "2025", target_company, channel.lower(), query_topic))
-    conn.commit()
-    new_id = cursor.lastrowid
-    conn.close()
-    return new_id
-
-
-def get_alumni_outreach_metrics(alumni_identifier="24C1103"):
-    """Returns analytics metrics for student outreach through Gmail and LinkedIn."""
-    init_alumni_outreach_table()
-    conn = get_db_connection()
-    cursor = conn.cursor()
-
-    ident_str = str(alumni_identifier).strip()
-
-    # Find matching alumni account if exists
-    if ident_str.isdigit():
-        cursor.execute("""
-        SELECT * FROM alumni_accounts 
-        WHERE UPPER(alumni_id) = ? OR UPPER(email) = ? OR id = ? OR UPPER(name) = ?
-        """, (ident_str.upper(), ident_str.upper(), int(ident_str), ident_str.upper()))
-    else:
-        cursor.execute("""
-        SELECT * FROM alumni_accounts 
-        WHERE UPPER(alumni_id) = ? OR UPPER(email) = ? OR UPPER(name) = ?
-        """, (ident_str.upper(), ident_str.upper(), ident_str.upper()))
-    
-    acc = cursor.fetchone()
-
-    match_keys = [ident_str, ident_str.lower(), ident_str.upper()]
-    alumni_name = ident_str
-    alumni_email = ident_str
-    if acc:
-        alumni_name = acc['name']
-        alumni_email = acc['email']
-        match_keys.extend([
-            acc['alumni_id'], acc['alumni_id'].upper(), acc['alumni_id'].lower(),
-            acc['email'], acc['email'].lower(), acc['email'].upper(),
-            acc['name'], acc['name'].lower(), acc['name'].upper()
-        ])
-
-    match_keys = list(set([k for k in match_keys if k]))
-    placeholders = ','.join(['?'] * len(match_keys))
-
-    # Total Gmail Inquiries
-    cursor.execute(f"""
-    SELECT COUNT(*) FROM alumni_outreach 
-    WHERE (alumni_identifier IN ({placeholders}) OR student_email IN ({placeholders})) 
-      AND LOWER(channel) = 'gmail'
-    """, match_keys + match_keys)
-    gmail_count = cursor.fetchone()[0]
-
-    # Total LinkedIn Approaches
-    cursor.execute(f"""
-    SELECT COUNT(*) FROM alumni_outreach 
-    WHERE (alumni_identifier IN ({placeholders}) OR student_email IN ({placeholders})) 
-      AND LOWER(channel) = 'linkedin'
-    """, match_keys + match_keys)
-    linkedin_count = cursor.fetchone()[0]
-
-    total_approached = gmail_count + linkedin_count
-
-    # Inquiry list
-    cursor.execute(f"""
-    SELECT * FROM alumni_outreach 
-    WHERE alumni_identifier IN ({placeholders}) OR student_email IN ({placeholders})
-    ORDER BY id DESC
-    """, match_keys + match_keys)
-    inquiries = [dict(r) for r in cursor.fetchall()]
-
-    # Department breakdown
-    cursor.execute(f"""
-    SELECT student_branch, COUNT(*) as count 
-    FROM alumni_outreach 
-    WHERE alumni_identifier IN ({placeholders}) OR student_email IN ({placeholders})
-    GROUP BY student_branch
-    """, match_keys + match_keys)
-    dept_rows = cursor.fetchall()
-    dept_breakdown = {r['student_branch']: r['count'] for r in dept_rows}
-
-    # Published story upvotes (matches this alumni's email, name, or ID in alumni_experiences)
-    if ident_str.isdigit():
-        cursor.execute("""
-        SELECT SUM(upvotes) FROM alumni_experiences 
-        WHERE LOWER(email) = LOWER(?) OR LOWER(student_name) = LOWER(?) OR id = ?
-        """, (alumni_email, alumni_name, int(ident_str)))
-    else:
-        cursor.execute("""
-        SELECT SUM(upvotes) FROM alumni_experiences 
-        WHERE LOWER(email) = LOWER(?) OR LOWER(student_name) = LOWER(?)
-        """, (alumni_email, alumni_name))
-        
-    story_row = cursor.fetchone()
-    story_upvotes = story_row[0] if (story_row and story_row[0] is not None) else 0
-
-    conn.close()
-
-    total_base = max(1, total_approached)
-    return {
-        "gmail_inquiries": gmail_count,
-        "linkedin_approaches": linkedin_count,
-        "total_approached": total_approached,
-        "story_views": max(0, total_approached * 5 + story_upvotes * 3),
-        "story_upvotes": story_upvotes,
-        "positive_rating": "100%" if (total_approached > 0 or story_upvotes > 0) else "N/A",
-        "inquiries": inquiries,
-        "department_breakdown": dept_breakdown,
-        "channel_ratio": {
-            "gmail_pct": round((gmail_count / total_base) * 100, 1) if total_approached > 0 else 0,
-            "linkedin_pct": round((linkedin_count / total_base) * 100, 1) if total_approached > 0 else 0
-        }
-    }
-
-
-def update_alumni_inquiry_status(inquiry_id: int, new_status: str):
-    """Updates mentorship inquiry status ('Pending', 'Replied', 'Completed')."""
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("UPDATE alumni_outreach SET status = ? WHERE id = ?", (new_status, inquiry_id))
-    conn.commit()
-    conn.close()
-    return True
 
 
 # ==========================================
@@ -2460,7 +1728,7 @@ def get_all_students_for_excel_report() -> list:
     """
     Returns complete ongoing student records joined with their latest resume evaluation metrics,
     distinct resumes count, evaluated role, and skill analysis.
-    Exclusively returns ongoing students from the student cohort (no alumni).
+    Exclusively returns ongoing students from the student cohort.
     """
     conn = get_db_connection()
     try:
@@ -2489,6 +1757,134 @@ def get_all_students_for_excel_report() -> list:
         student_rows = [dict(r) for r in rows]
         student_rows.sort(key=lambda x: str(x.get('roll_no') or ''))
         return student_rows
+    finally:
+        conn.close()
+
+
+def _parse_resume_history_row(row_dict: dict) -> dict:
+    """Normalizes JSON fields and mock test completion flags for a resume history row."""
+    for jf in ['skills_json', 'achievements_json', 'projects_json',
+               'suitable_companies_json', 'skill_gaps_json',
+               'career_recommendations_json', 'full_analysis_json', 'mocktest_data_json']:
+        raw = row_dict.get(jf)
+        clean_name = jf.replace('_json', '')
+        default_val = {} if (jf.endswith('analysis_json') or jf.endswith('data_json')) else []
+        try:
+            row_dict[clean_name] = json.loads(raw) if raw else default_val
+        except Exception:
+            row_dict[clean_name] = default_val
+    has_test = bool(row_dict.get('test_completed') or (row_dict.get('mocktest_score') is not None))
+    row_dict['test_completed'] = has_test
+    row_dict['assessment_status'] = 'completed' if has_test else 'pending'
+    return row_dict
+
+
+def get_all_students_resume_history(search: str = '', branch: str = 'all',
+                                    assessment_status: str = 'all', student_id: str = None) -> list:
+    """
+    Returns EACH AND EVERY resume analysis history record across all students,
+    joined with student metadata, sorted newest first.
+    Accessible by Faculty & Admin for complete cohort auditing and report downloads.
+    """
+    ensure_resume_history_table()
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        query = """
+            SELECT
+                rh.*,
+                s.name AS student_name,
+                s.roll_no AS roll_no,
+                s.email AS student_email,
+                s.branch AS branch,
+                s.batch_year AS batch_year,
+                s.section AS section,
+                s.placement_status AS placement_status,
+                s.readiness_status AS readiness_status,
+                s.target_company AS target_company
+            FROM student_resume_history rh
+            LEFT JOIN students s ON rh.student_id = s.id
+            WHERE 1=1
+        """
+        params = []
+
+        if student_id and str(student_id).strip() and str(student_id).strip().lower() != 'all':
+            sid_str = str(student_id).strip()
+            if sid_str.isdigit():
+                query += " AND (rh.student_id = ? OR LOWER(COALESCE(s.roll_no, '')) = LOWER(?))"
+                params.extend([int(sid_str), sid_str])
+            else:
+                query += " AND LOWER(COALESCE(s.roll_no, '')) = LOWER(?)"
+                params.append(sid_str)
+
+        if branch and branch.lower() != 'all':
+            query += " AND LOWER(COALESCE(s.branch, '')) LIKE LOWER(?)"
+            params.append(f"%{branch.strip()}%")
+
+        if search and search.strip():
+            q_term = f"%{search.strip()}%"
+            query += """
+                AND (
+                    LOWER(COALESCE(s.name, '')) LIKE LOWER(?)
+                    OR LOWER(COALESCE(s.roll_no, '')) LIKE LOWER(?)
+                    OR LOWER(COALESCE(s.email, '')) LIKE LOWER(?)
+                    OR LOWER(COALESCE(rh.filename, '')) LIKE LOWER(?)
+                    OR LOWER(COALESCE(rh.best_role, '')) LIKE LOWER(?)
+                    OR LOWER(COALESCE(rh.best_match_company, '')) LIKE LOWER(?)
+                    OR LOWER(COALESCE(rh.skills_json, '')) LIKE LOWER(?)
+                )
+            """
+            params.extend([q_term] * 7)
+
+        query += " ORDER BY rh.created_at DESC, rh.id DESC"
+        cursor.execute(query, tuple(params))
+        rows = cursor.fetchall()
+
+        results = []
+        for r in rows:
+            item = _parse_resume_history_row(dict(r))
+            if assessment_status and assessment_status.lower() != 'all':
+                if assessment_status.lower() == 'completed' and not item['test_completed']:
+                    continue
+                if assessment_status.lower() == 'pending' and item['test_completed']:
+                    continue
+            results.append(item)
+        return results
+    finally:
+        conn.close()
+
+
+def get_resume_record_with_student(record_id: int) -> tuple:
+    """
+    Fetches a single resume history record (by id) along with its student dict.
+    Returns (student_dict, record_dict) or (None, None) if not found.
+    """
+    ensure_resume_history_table()
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM student_resume_history WHERE id = ?", (int(record_id),))
+        r_row = cursor.fetchone()
+        if not r_row:
+            return None, None
+        record = _parse_resume_history_row(dict(r_row))
+        stu_id = record.get('student_id')
+        student_db = None
+        if stu_id:
+            cursor.execute("SELECT * FROM students WHERE id = ?", (int(stu_id),))
+            s_row = cursor.fetchone()
+            if s_row:
+                student_db = dict(s_row)
+        if not student_db:
+            student_db = {
+                "id": stu_id or 0,
+                "name": "Student Candidate",
+                "roll_no": "N/A",
+                "branch": "Computer Science & Engineering",
+                "batch_year": "2025",
+                "target_company": record.get("best_match_company") or "Google India"
+            }
+        return student_db, record
     finally:
         conn.close()
 
