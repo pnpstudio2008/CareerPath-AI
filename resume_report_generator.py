@@ -25,7 +25,6 @@ from reportlab.platypus import (
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.graphics.shapes import Drawing, Circle, String
 from mock_test_engine import get_learn_anything_url
-from tutorial_video_mapper import match_tutorial_videos_for_mistakes
 
 
 # ==========================================
@@ -498,79 +497,6 @@ def generate_resume_pdf_report(student: dict, resume_record: dict, base_url: Opt
         ('RIGHTPADDING', (0, 0), (-1, -1), 9),
     ]))
     story.append(res_table)
-    story.append(Spacer(1, 7))
-
-    # -------------------------------------------------------------
-    # 6B. SECTION 5: MISTAKE-BASED TUTORIAL VIDEO RECOMMENDATIONS
-    # -------------------------------------------------------------
-    detailed_review = mock_data.get('detailed_review', []) if isinstance(mock_data, dict) else []
-    explicit_mistakes = mock_data.get('mistakes', []) if isinstance(mock_data, dict) else []
-    if not explicit_mistakes and isinstance(detailed_review, list) and detailed_review:
-        explicit_mistakes = [r for r in detailed_review if isinstance(r, dict) and not r.get('is_correct')]
-
-    raw_gaps = resume_record.get('missing_skills', resume_record.get('skill_gaps', [])) or []
-    if isinstance(raw_gaps, str):
-        try:
-            raw_gaps = json.loads(raw_gaps)
-        except Exception:
-            raw_gaps = [s.strip() for s in raw_gaps.split(',') if s.strip()]
-    gaps_for_video = [] if has_test else (raw_gaps if isinstance(raw_gaps, list) else [])
-
-    matched_videos = match_tutorial_videos_for_mistakes(
-        mistakes=explicit_mistakes,
-        skill_breakdown=breakdown if isinstance(breakdown, dict) else None,
-        skill_gaps=gaps_for_video,
-        base_url=base_url,
-        max_videos=4
-    )
-
-    story.append(Paragraph("<b>5. Mistake-Based Tutorial Video Recommendations (Targeted Lessons)</b>", sec_title))
-    story.append(Spacer(1, 4))
-
-    if matched_videos:
-        vid_rows = [
-            [Paragraph(
-                "Watch <b>only</b> the targeted tutorial videos below corresponding to the exact mistakes identified in your assessment:",
-                body_dark
-            )]
-        ]
-        vid_items = []
-        for vid in matched_videos:
-            v_title = html.escape(str(vid.get('title', 'Tutorial Video')))
-            v_lang = html.escape(str(vid.get('language', 'Tech')))
-            v_dur = html.escape(str(vid.get('duration', '')))
-            v_reason = html.escape(str(vid.get('reason', 'Targeted mistake remediation')))
-            v_url = str(vid.get('watch_url', ''))
-            v_url_esc = html.escape(v_url)
-            vid_items.append(
-                f"&bull;&nbsp; <b>[{v_lang}] {v_title}</b> ({v_dur})<br/>"
-                f"&nbsp;&nbsp;&nbsp;<font size='7.2' color='#991B1B'><i>Why: {v_reason}</i></font><br/>"
-                f"&nbsp;&nbsp;&nbsp;<font size='7.4'>Watch Tutorial: </font>"
-                f"<link href='{v_url_esc}'><u><font color='#2563EB'><b>{v_url_esc}</b></font></u></link>"
-            )
-        vid_body = "<br/><font size='3'>&nbsp;</font><br/>".join(vid_items)
-        vid_rows.append([
-            Paragraph(vid_body, ParagraphStyle('VidBody', fontName='Helvetica', fontSize=7.6, leading=10.6, textColor=C_PRIMARY))
-        ])
-    else:
-        no_vid_msg = (
-            "No tutorial videos needed &mdash; <b>0 assessment mistakes</b> matched remediation videos."
-            if (has_test and not explicit_mistakes and mock_score >= 60)
-            else "No local C/Python tutorial videos matched your specific assessment mistakes. Refer to the learn-anything.xyz roadmaps above."
-        )
-        vid_rows = [[Paragraph(no_vid_msg, body_dark)]]
-
-    vid_table = Table(vid_rows, colWidths=[TOTAL_WIDTH])
-    vid_table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, -1), colors.HexColor('#EFF6FF')),
-        ('BOX', (0, 0), (-1, -1), 1, colors.HexColor('#93C5FD')),
-        ('INNERGRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#BFDBFE')),
-        ('TOPPADDING', (0, 0), (-1, -1), 4.5),
-        ('BOTTOMPADDING', (0, 0), (-1, -1), 4.5),
-        ('LEFTPADDING', (0, 0), (-1, -1), 9),
-        ('RIGHTPADDING', (0, 0), (-1, -1), 9),
-    ]))
-    story.append(vid_table)
     story.append(Spacer(1, 7))
 
     # -------------------------------------------------------------

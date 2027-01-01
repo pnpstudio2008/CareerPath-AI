@@ -77,11 +77,6 @@ from database import (
     get_resume_record_with_student
 )
 from mock_test_engine import generate_tailored_mock_test, get_learn_anything_url
-from tutorial_video_mapper import (
-    get_tutorial_video_file,
-    match_tutorial_videos_for_mistakes,
-    normalize_base_url
-)
 from sample_resumes import SAMPLE_RESUMES
 from hiring_dataset import (
     load_45_companies,
@@ -225,31 +220,9 @@ def _get_request_base_url() -> str:
             base_url = 'https://' + base_url[7:]
         if 'pnpstudio.in' in base_url and base_url.startswith('http://'):
             base_url = 'https://' + base_url[7:]
-        return normalize_base_url(base_url)
+        return base_url or "https://pnpstudio.in"
     except Exception:
-        return normalize_base_url(None)
-
-
-@app.route('/tutorials/watch/<video_id>', methods=['GET'])
-def watch_tutorial_video(video_id):
-    """Renders the HTML5 tutorial video player page for a specific remediation video."""
-    video = get_tutorial_video_file(video_id)
-    if not video:
-        return "Tutorial video not found or unavailable.", 404
-    return render_template('tutorial_player.html', video=video)
-
-
-@app.route('/tutorials/stream/<video_id>', methods=['GET'])
-def stream_tutorial_video(video_id):
-    """Streams the validated MP4 tutorial video file with byte-range seeking support."""
-    video = get_tutorial_video_file(video_id)
-    if not video:
-        return jsonify({"success": False, "error": "Tutorial video not found or unavailable."}), 404
-    return send_file(
-        video['abs_path'],
-        mimetype='video/mp4',
-        conditional=True
-    )
+        return "https://pnpstudio.in"
 
 
 @app.route('/robots.txt')
@@ -1034,8 +1007,6 @@ def submit_mock_test():
             "explanation": q.get('explanation', ''),
             "options": q.get('options', {})
         }
-        if q.get('tutorial_video_id'):
-            review_item["tutorial_video_id"] = q.get('tutorial_video_id')
         detailed_review.append(review_item)
 
     # Calculate skill percentages & separate verified vs negative side skills
@@ -1132,15 +1103,6 @@ def submit_mock_test():
     resume_record_id = data.get('resume_record_id') or session.get('active_resume_test', {}).get('resume_record_id') or session.get('latest_resume_history_id')
     time_fmt = f"{time_taken_seconds // 60}m {time_taken_seconds % 60}s" if time_taken_seconds > 0 else "N/A"
 
-    # Match ONLY tutorial videos corresponding to the specific mistakes the user made
-    mistakes_only = [r for r in detailed_review if not r.get("is_correct")]
-    recommended_videos = match_tutorial_videos_for_mistakes(
-        mistakes=mistakes_only,
-        skill_breakdown=skill_breakdown,
-        base_url=_get_request_base_url(),
-        max_videos=4
-    )
-
     mocktest_summary = {
         "score_percentage": score_pct,
         "rating": rating,
@@ -1157,8 +1119,6 @@ def submit_mock_test():
         "growth_plan": growth_plan,
         "learning_resources": learning_resources,
         "detailed_review": detailed_review,
-        "mistakes": mistakes_only,
-        "recommended_videos": recommended_videos,
         "completed_at": datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     }
 

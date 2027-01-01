@@ -1029,43 +1029,6 @@ function renderMockScorecard(data) {
         `;
     }
 
-    // 5B. Mistake-Based Tutorial Videos (Strictly matched to user's mistakes)
-    const escHtml = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const recVideos = data.recommended_videos || [];
-    let tutorialVideosHtml = '';
-    if (recVideos.length > 0) {
-        tutorialVideosHtml = `
-            <div class="scorecard-videos-section mt-4 p-4" style="background: linear-gradient(135deg, #F0F9FF 0%, #EEF2FF 100%); border:1.5px solid #93C5FD; border-radius:16px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
-                    <div>
-                        <h3 style="margin:0; font-size:1.05rem; color:#1E3A8A;"><i class="fa-solid fa-circle-play text-primary"></i> Targeted Tutorial Videos (Based on Your Mistakes)</h3>
-                        <p style="margin:0.2rem 0 0; font-size:0.82rem; color:#3B82F6;">Only the specific tutorial lessons matching the mistakes you made are included below:</p>
-                    </div>
-                    <span class="badge badge-primary font-bold">${recVideos.length} Targeted Lesson${recVideos.length > 1 ? 's' : ''}</span>
-                </div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:0.85rem;">
-                    ${recVideos.map(v => `
-                        <div style="background:#fff; border:1px solid #BFDBFE; border-radius:12px; padding:0.9rem; display:flex; flex-direction:column; justify-content:space-between;">
-                            <div>
-                                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.4rem;">
-                                    <span class="badge badge-primary" style="font-size:0.7rem;">${escHtml(v.language)}</span>
-                                    <span style="font-size:0.74rem; color:#64748B; font-weight:600;"><i class="fa-regular fa-clock"></i> ${escHtml(v.duration)}</span>
-                                </div>
-                                <strong style="color:#0F172A; font-size:0.92rem; display:block; margin-bottom:0.35rem;">${escHtml(v.title)}</strong>
-                                <p style="margin:0 0 0.65rem; font-size:0.77rem; color:#991B1B; background:#FEF2F2; padding:0.45rem 0.6rem; border-radius:8px; border:1px solid #FECACA;">
-                                    <strong>Why recommended:</strong> ${escHtml(v.reason)}
-                                </p>
-                            </div>
-                            <a href="${escHtml(v.watch_url)}" target="_blank" rel="noopener" class="btn btn-sm btn-primary" style="display:inline-flex; align-items:center; justify-content:center; gap:0.4rem; font-size:0.78rem; text-decoration:none; font-weight:700;">
-                                <i class="fa-solid fa-play"></i> Watch Tutorial Video
-                            </a>
-                        </div>
-                    `).join('')}
-                </div>
-            </div>
-        `;
-    }
-
     // 6. Question-by-Question Detailed Review
     let reviewHtml = '';
     (data.detailed_review || []).forEach((q, idx) => {
@@ -1183,9 +1146,6 @@ function renderMockScorecard(data) {
 
         <!-- Interactive Remediation Resources from learn-anything.xyz -->
         ${resourcesHtml}
-
-        <!-- Targeted Tutorial Videos Based on Mistakes -->
-        ${tutorialVideosHtml}
 
         <!-- Skill by Skill Breakdown -->
         <div class="scorecard-skills-section mt-4 p-4" style="background:var(--bg-base); border-radius:var(--radius-lg);">

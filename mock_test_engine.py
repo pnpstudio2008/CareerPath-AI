@@ -77,7 +77,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "B",
             "skill": "Python",
             "difficulty": "Medium",
-            "tutorial_video_id": "py_std_library",
             "explanation": "math.ceil(x) returns the smallest integer >= x (-1 is greater than -1.03), while math.floor(x) returns the largest integer <= x (-2 is smaller than -1.03)."
         },
         {
@@ -91,7 +90,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "B",
             "skill": "Python",
             "difficulty": "Easy",
-            "tutorial_video_id": "py_nested_if",
             "explanation": "If the outer if condition is False, Python skips its entire indented block (the inner if is never evaluated) and executes the outer else branch if present."
         },
         {
@@ -105,7 +103,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "B",
             "skill": "Python",
             "difficulty": "Easy",
-            "tutorial_video_id": "py_while_loop",
             "explanation": "Unlike C, C++, and Java, Python does not have ++ or -- increment/decrement operators; you must use i += 1 or i = i + 1."
         },
         {
@@ -119,7 +116,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "C",
             "skill": "Python",
             "difficulty": "Medium",
-            "tutorial_video_id": "py_string_slicing",
             "explanation": "Single-character indexing (s[5]) raises IndexError when out of bounds, while slicing (s[4:8]) clamps gracefully to the string boundaries and returns 'o'."
         },
         {
@@ -133,7 +129,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "A",
             "skill": "Python",
             "difficulty": "Medium",
-            "tutorial_video_id": "py_string_functions",
             "explanation": "find() returns -1 if the substring is missing whereas index() raises ValueError. split() returns a list excluding separators, whereas partition() always returns a 3-element tuple (before, sep, after)."
         },
         {
@@ -147,7 +142,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "B",
             "skill": "Python",
             "difficulty": "Medium",
-            "tutorial_video_id": "py_list_functions",
             "explanation": "Both list.sort() and list.append() modify the list in-place and return None. Use sorted(nums) if you need a new sorted list returned."
         },
         {
@@ -161,7 +155,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "B",
             "skill": "Python",
             "difficulty": "Easy",
-            "tutorial_video_id": "py_tuple_functions",
             "explanation": "Tuples are immutable and have no .sort() method (AttributeError). Calling sorted(t) returns a new sorted list, which must be wrapped with tuple(...) if a tuple is needed."
         }
     ],
@@ -179,7 +172,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "B",
             "skill": "C Programming",
             "difficulty": "Easy",
-            "tutorial_video_id": "c_if_else",
             "explanation": "In C, `else` handles the fallback when the `if` condition is false and cannot have a `(condition)` attached to it without `if` (`else if`). Also C keywords must be lowercase."
         },
         {
@@ -193,7 +185,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "A",
             "skill": "C Programming",
             "difficulty": "Easy",
-            "tutorial_video_id": "c_nested_if_else",
             "explanation": "Modulus `%` computes the remainder (`n % 2 == 0`), whereas `/` gives integer division quotient. Also `=` assigns a value while `==` compares equality."
         },
         {
@@ -207,7 +198,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "B",
             "skill": "C Programming",
             "difficulty": "Medium",
-            "tutorial_video_id": "c_switch_case",
             "explanation": "C `switch` expressions must evaluate to `int` or `char` (not floats or range conditions). Without `break;`, control falls through and executes the following cases."
         },
         {
@@ -221,7 +211,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "C",
             "skill": "C Programming",
             "difficulty": "Easy",
-            "tutorial_video_id": "c_while_loop",
             "explanation": "During the 5th iteration `i` is printed as 5 and then `i++` increments `i` to 6. The condition `6 <= 5` fails, so the loop exits with `i == 6`."
         },
         {
@@ -235,7 +224,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "A",
             "skill": "C Programming",
             "difficulty": "Medium",
-            "tutorial_video_id": "c_while_ranges",
             "explanation": "In C, `char` stores an ASCII integer ('A' = 65, 'Z' = 90, 'a' = 97). `%c` prints the character glyph while `%d` prints its integer ASCII code."
         },
         {
@@ -249,7 +237,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "B",
             "skill": "C Programming",
             "difficulty": "Medium",
-            "tutorial_video_id": "c_do_while",
             "explanation": "With `||`, entering `'n'` makes `'n' != 'N'` true, so the overall OR condition remains true forever. It must use `&&` (`choice != 'n' && choice != 'N'`). Also remember the trailing `;` after `while(...);`."
         },
         {
@@ -263,7 +250,6 @@ SKILL_QUESTION_REPOSITORY: Dict[str, List[Dict[str, Any]]] = {
             "correct": "B",
             "skill": "C Programming",
             "difficulty": "Medium",
-            "tutorial_video_id": "c_prime_number",
             "explanation": "Unlike Python, C ignores indentation for block scoping. Without `{ flag = 0; break; }`, `break;` executes unconditionally on the first iteration (`i = 2`), exiting early with `flag == 1`."
         }
     ],
@@ -804,8 +790,6 @@ def generate_tailored_mock_test(
             "difficulty": q.get("difficulty", "Medium"),
             "explanation": q.get("explanation", "The selected option correctly applies core technical principles.")
         }
-        if q.get("tutorial_video_id"):
-            item["tutorial_video_id"] = q["tutorial_video_id"]
         formatted_output.append(item)
 
     return formatted_output
