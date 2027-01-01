@@ -100,7 +100,7 @@ function handleFile(file) {
     const infoDiv = document.getElementById('selected-file-info');
     if (infoDiv) {
         infoDiv.style.display = 'inline-flex';
-        infoDiv.innerHTML = `<i class="fa-solid fa-file-pdf text-danger"></i> Selected: <strong>${file.name}</strong> (${(file.size / 1024).toFixed(1)} KB) <span class="badge badge-success ml-2" style="font-size:0.75rem;"><i class="fa-solid fa-shield-check"></i> PDF Verified</span>`;
+        infoDiv.innerHTML = `<i class="fa-solid fa-file-pdf text-danger"></i> Selected: <strong>${file.name}</strong> (${(file.size / 1024).toFixed(1)} KB)`;
     }
     showToast(`Loaded PDF: ${file.name}`, 'info');
 }
